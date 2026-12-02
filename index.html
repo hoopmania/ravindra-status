@@ -178,7 +178,7 @@ const isDone=s=>s==='done'||s==='fixed'||s==='na';
 const COLS=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19];
 const FL=[];
 const ex=(c,r,list)=>FL.push({call:c,real:r,hk:8201+r,rooms:list,sec:'EXECUTIVE Floor'});
-ex(31,30,[3101,null,null,3102,3103,3104,3105,3106,3107]);
+ex(31,30,[3101,null,null,3102,3103,3104,3105,3106,3107,3108,3109]);
 [30,29,28].forEach(c=>ex(c,c-1,[1,2,3,4,5,6,7,8,9].map(i=>c*100+i)));
 for(const c of [26,25,24,23,22,21,20,19,18,17,16,15,14,12,11,10,9,8]){const r=c>=14?c-1:c;FL.push({call:c,real:r,hk:8201+r,rooms:COLS.map(i=>c*100+i),sec:'Guestroom Floor'})}
 FL.push({call:7,real:7,hk:8208,rooms:[701,702,703,704,705,706,707,708,709,710,711,712],sec:'Guestroom Floor'});
