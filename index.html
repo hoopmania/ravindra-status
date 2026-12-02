@@ -64,7 +64,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--todo)}
 .rembox{background:light-dark(#fff8e6,#2a2210);border:1px solid light-dark(#f3d48a,#5a4614);border-radius:10px;padding:10px 12px;margin:4px 0 8px;font-size:14px}.rembox .nrow{margin-top:6px}
 .rm{position:relative}.rm.hasrem::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#f0a20f;box-shadow:0 0 0 1.5px var(--card)}
-[hidden]{display:none!important}
+[hidden]{display:none!important}#dbody:focus{outline:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .tkbox{background:light-dark(#fff0f2,#2c1218);border:1px solid light-dark(#f5b3bf,#5c2330);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:14px}.tkrow{border-top:1px solid light-dark(#f5cdd4,#4a2029);padding:8px 0}.tkrow:first-of-type{border-top:0}.tkbox .nrow{margin-top:6px;flex-wrap:wrap}.tkbox .nrow .btn{min-height:40px}
 .tkb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;padding:0 4px;box-shadow:0 0 0 2px var(--bg)}.tkb.wait{background:var(--part)}.rm.hasrem::after{right:auto;left:3px}
@@ -300,7 +300,7 @@ $('dbody').addEventListener('click',e=>{if(e.target.id==='pickNow'){showPick();r
   const b=e.target.closest('button');if(!b||b.disabled)return;const row=b.closest('.task');if(!row)return;const k=row.dataset.k,inp=row.querySelector('input');
   if(b.dataset.s!==undefined){const s=b.dataset.s;if(s==='issue'&&!inp.value.trim()){inp.focus();inp.placeholder='ใส่รายละเอียดปัญหาก่อน แล้วกด "มีปัญหา" อีกครั้ง';toast('กรุณาใส่รายละเอียดปัญหา');return}saveTask(openRoom,k,s,inp.value.trim())}
   else if('save' in b.dataset)saveTask(openRoom,k,tget(openRoom,k).s||'',inp.value.trim())});
-function openDlg(n){n=String(n).trim().toUpperCase().replace(/\s/g,'');if(!RFL[n]&&RFL['HK'+n])n='HK'+n;if(!RFL[n]){toast('ไม่พบห้อง '+n);return}openRoom=n;renderRoom();if(!$('dlg').open)$('dlg').showModal()}
+function openDlg(n){n=String(n).trim().toUpperCase().replace(/\s/g,'');if(!RFL[n]&&RFL['HK'+n])n='HK'+n;if(!RFL[n]){toast('ไม่พบห้อง '+n);return}openRoom=n;renderRoom();if(!$('dlg').open){$('dlg').showModal();$('dbody').tabIndex=-1;$('dbody').focus({preventScroll:true})}}
 $('dx').onclick=()=>$('dlg').close();$("dlg").addEventListener("close",()=>{openRoom=null;$("q").select()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b&&!b.closest('#dbody'))openDlg(b.dataset.r)});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){openDlg($('q').value.trim());}});
