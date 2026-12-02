@@ -106,7 +106,7 @@ dialog::backdrop{background:#0a254099}
 <body>
 <header class="top">
   <h1><b>Grand Ravindra</b> · Guestroom Status</h1>
-  <div class="sub">FTTX · ONU · IP-Phone · TV — อัปเดตรายห้องโดยแต่ละทีม</div>
+  <div class="sub">FTTX · ONU · IP-Phone — อัปเดตรายห้องโดยแต่ละทีม</div>
   <div class="bar">
     <input id="q" inputmode="numeric" placeholder="เลขห้อง เช่น 1508" aria-label="ค้นหาห้อง">
     <select id="tf" aria-label="ดูตามทีม"></select>
@@ -118,7 +118,7 @@ dialog::backdrop{background:#0a254099}
 <main>
   <div id="msg"></div>
   <section id="v-board">
-    <div class="legend"><span><i style="background:var(--ok)"></i>เสร็จครบ</span><span><i style="background:var(--part)"></i>ทำไปบางส่วน</span><span><i style="background:var(--bad)"></i>มีปัญหา</span><span><i style="background:var(--todo)"></i>ยังไม่เริ่ม</span><span>แถบเล็กในห้อง = DJE · Inner · Mercury · ทีวี</span><span>ช่องขอบประ = โทรศัพท์แม่บ้าน (HK) ของชั้น — งาน Mercury</span></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>เสร็จครบ</span><span><i style="background:var(--part)"></i>ทำไปบางส่วน</span><span><i style="background:var(--bad)"></i>มีปัญหา</span><span><i style="background:var(--todo)"></i>ยังไม่เริ่ม</span><span>แถบเล็กในห้อง = DJE · Inner · Mercury</span><span>ช่องขอบประ = โทรศัพท์แม่บ้าน (HK) ของชั้น — งาน Mercury</span></div>
     <div class="scroll"><table class="grid" id="grid"></table></div>
   </section>
   <section id="v-pending" hidden>
@@ -160,8 +160,7 @@ dialog::backdrop{background:#0a254099}
 const TEAMS=[
  {id:'dje',name:'DJE',c:'#7c5cff',tasks:[['fttx','สาย FTTX มาหลังทีวี (ONU)'],['lan','สาย LAN จากโทรศัพท์มา ONU'],['pwr_onu','สายไฟ ONU (บายพาส RCU — ไม่เสียบบัตรก็มีไฟ)']]},
  {id:'inner',name:'Mercury (Inner)',c:'#0ea5b7',tasks:[['splice','Splice FTTX + เทสแสง'],['onu','ติดตั้ง ONU']]},
- {id:'mit',name:'Mercury',c:'#ff5c8a',tasks:[['phone','ติดตั้ง IP-Phone + patch cord และทดสอบโทรติด'],['patch','ต่อ patch cord โทรศัพท์ ผนัง → ONU + เก็บสาย']]},
- {id:'tv',name:'ทีมติดตั้งทีวี',c:'#f0a20f',tasks:[['tv','ติดตั้งทีวี + ต่อ HDMI/patch cord เข้า ONU']]}];
+ {id:'mit',name:'Mercury',c:'#ff5c8a',tasks:[['phone','ติดตั้ง IP-Phone + patch cord และทดสอบโทรติด'],['patch','ต่อ patch cord โทรศัพท์ ผนัง → ONU + เก็บสาย']]}];
 const PRESET={fttx:['เทสแล้วมีปัญหา ต้องดึงใหม่ (Splice แล้วยังไม่ได้)','ไฟเบอร์หัก','ไฟเบอร์โดนตัด'],lan:['สายแลนโทรศัพท์มีปัญหา'],pwr_onu:['ไฟ ONU ไม่ bypass RCU'],splice:['เทสแสงไม่ผ่าน'],onu:['รอคอนฟิก','ONU ไม่ออนไลน์'],phone:['โทรไม่ติด','ไม่มีเครื่องโทรศัพท์']};
 const presetHtml=k=>(PRESET[k]||[]).map(x=>`<button type="button" class="pre" data-p="${esc(x)}">${esc(x)}</button>`).join('');
 const TASK={};TEAMS.forEach(t=>t.tasks.forEach(([k,n])=>TASK[k]={k,n,team:t.id}));
@@ -201,8 +200,8 @@ const tfOpts='<option value="all">ทุกทีม</option>'+TEAMS.map(t=>`<op
 $('tf').innerHTML=tfOpts;$('pt').innerHTML=tfOpts;
 $('pf').innerHTML='<option value="">ทุกชั้น</option>'+FL.map(f=>`<option value="${f.call}">ชั้น ${f.call}</option>`).join('');
 $('dd').value=today();
-function renderKpis(){const c={ok:0,part:0,bad:0,'':0};ROOMS.forEach(n=>c[stateOf(n)]++);const hkd=HKS.filter(n=>stateOf(n)==='ok').length;const sysd=ROOMS.filter(n=>tasksOf(n).filter(k=>TASK[k].team!=='tv').every(k=>isDone(tget(n,k).s))).length;
-  $('kpis').innerHTML=`<div class="kpi"><b>${sysd}/${ROOMS.length}</b><span>งานระบบเสร็จ ไม่รวมทีวี (${Math.round(sysd/ROOMS.length*100)}%)</span></div><div class="kpi"><b>${c.ok}/${ROOMS.length}</b><span>เสร็จครบรวมทีวี</span></div><div class="kpi"><b>${c.part}</b><span>ทำไปบางส่วน</span></div><div class="kpi"><b style="color:var(--pink)">${c.bad}</b><span>ห้องมีปัญหา</span></div><div class="kpi"><b>${c['']}</b><span>ยังไม่เริ่ม</span></div><div class="kpi"><b>${hkd}/${HKS.length}</b><span>โทรศัพท์แม่บ้าน (HK)</span></div>`}
+function renderKpis(){const c={ok:0,part:0,bad:0,'':0};ROOMS.forEach(n=>c[stateOf(n)]++);const hkd=HKS.filter(n=>stateOf(n)==='ok').length;
+  $('kpis').innerHTML=`<div class="kpi"><b>${c.ok}/${ROOMS.length}</b><span>ห้องเสร็จครบ (${Math.round(c.ok/ROOMS.length*100)}%)</span></div><div class="kpi"><b>${c.part}</b><span>ทำไปบางส่วน</span></div><div class="kpi"><b style="color:var(--pink)">${c.bad}</b><span>ห้องมีปัญหา</span></div><div class="kpi"><b>${c['']}</b><span>ยังไม่เริ่ม</span></div><div class="kpi"><b>${hkd}/${HKS.length}</b><span>โทรศัพท์แม่บ้าน (HK)</span></div>`}
 function renderGrid(){const tf=$('tf').value;let h='',sec='';
   for(const f of FL){if(f.sec!==sec){sec=f.sec;h+=`<tr class="sec"><th colspan="${COLS.length+4}">${sec}</th></tr><tr><th></th>${(sec.startsWith('EXEC')?[1,2,3,4,5,6,7,8,9]:COLS).map(i=>`<th>${String(i).padStart(2,'0')}</th>`).join('')}${sec.startsWith('EXEC')?`<th colspan="${COLS.length-9}"></th>`:''}<th>เสร็จ</th><th>HK โทรศัพท์แม่บ้าน</th></tr>`}
     let done=0,tot=0;h+=`<tr><th class="fl">${f.call}<small>ชั้นจริง ${f.real}</small></th>`;
