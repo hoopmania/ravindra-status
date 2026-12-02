@@ -62,6 +62,9 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .list th,.list td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .list th{font-size:13px;color:var(--mut);font-weight:500}
 .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--todo)}
+.bstep h3{margin:0 0 10px;font-size:17px}.bfl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.bfl b{width:64px;font-size:14px}.bfl .all{font-size:13px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.bp{min-width:58px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;font-size:14px}.bp.on{background:var(--sea);color:#fff;border-color:var(--sea)}.bp.iss{box-shadow:inset 0 0 0 2px var(--bad)}.bp.dn{opacity:.45}
+.bbar{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 -4px 16px #0a254022;z-index:2}.bbar #bsum{flex:1;font-size:14px}
 .chip.mine{background:var(--bad);color:#fff}.chip.iss{box-shadow:inset 0 0 0 2px var(--bad);font-weight:700}.chip.mine.iss{box-shadow:inset 0 0 0 2px #7a0d1e}.legend .chip{font-weight:500;margin-right:4px}
 .chip.bad{background:var(--bad);color:#fff}.chip.ok{background:var(--ok);color:#fff}.chip.na{background:light-dark(#e5e9ee,#26303d);color:var(--mut)}
 .linkbtn{background:none;border:0;color:light-dark(#0b5fa5,#8fd3ff);font-weight:700;cursor:pointer;padding:0;font-size:15px}
@@ -109,7 +112,7 @@ dialog::backdrop{background:#0a254099}
     <div class="me" id="me">กำลังเชื่อมต่อ…</div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav id="nav"><a href="#board">ผังห้อง</a><a href="#pending">งานค้าง</a><a href="#daily">สรุปรายวัน</a></nav>
+  <nav id="nav"><a href="#board">ผังห้อง</a><a href="#pending">งานค้าง</a><a href="#daily">สรุปรายวัน</a><a href="#bulk">อัปเดตหลายห้อง</a></nav>
 </header>
 <main>
   <div id="msg"></div>
@@ -122,6 +125,24 @@ dialog::backdrop{background:#0a254099}
     <div class="filters"><select id="pt" aria-label="ทีม"></select><select id="ps" aria-label="สถานะ"><option value="open">ค้างทั้งหมด</option><option value="issue">เฉพาะที่มีปัญหา</option><option value="todo">ยังไม่ทำ</option></select><select id="pf" aria-label="ชั้น"></select></div>
     <div class="legend" id="plegend"></div>
     <div class="card"><table class="list stack"><thead><tr><th>ห้อง</th><th>ชั้น</th><th>งานที่ค้าง</th></tr></thead><tbody id="plist"></tbody></table><p class="note" id="pnote" style="margin:12px 0 0">สีแดง = งานที่ทีมคุณรับผิดชอบและต้องเข้าไปอัปเดต · สีเทา = งานของทีมอื่น กดเข้าห้องดูได้แต่แก้ไม่ได้ · ⚠ = มีปัญหาต้องแก้ไข (ดูหมายเหตุ)</p></div>
+  </section>
+  <section id="v-bulk" hidden>
+    <div id="bwarn"></div>
+    <div class="card bstep"><h3>1 · เลือกงาน และสถานะที่จะใส่</h3>
+      <div class="filters"><select id="bt" aria-label="งาน"></select></div>
+      <div class="opts" id="bs"></div>
+      <div class="nrow"><input id="bn" placeholder="หมายเหตุ (ถ้ามี) — ใส่ให้ทุกห้องที่เลือก" aria-label="หมายเหตุ"></div>
+    </div>
+    <div class="card bstep"><h3>2 · พิมพ์หรือวางเลขห้อง</h3>
+      <p class="note">ใช้ช่วงได้ เช่น <b>1501-1512, 1601, 1605</b> หรือ copy คอลัมน์เลขห้องจาก Excel มาวางได้เลย (HK ใส่เบอร์ เช่น 8215)</p>
+      <div class="nrow"><textarea id="br" rows="2" aria-label="เลขห้อง" style="flex:1;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px;resize:vertical"></textarea><button class="btn" id="badd">เพิ่มห้อง</button></div>
+      <p class="note" id="bmsg" style="margin-top:6px"></p>
+    </div>
+    <div class="card bstep"><h3>3 · หรือแตะเลือกจากห้องที่งานนี้ยังไม่เสร็จ</h3>
+      <label class="note"><input type="checkbox" id="bopen" checked> แสดงเฉพาะห้องที่งานนี้ยังไม่เสร็จ</label>
+      <div id="bfloors"></div>
+    </div>
+    <div class="bbar"><div id="bsum">ยังไม่ได้เลือกห้อง</div><button class="btn" id="bclr">ล้าง</button><button class="btn pri" id="bsave" disabled>บันทึก</button></div>
   </section>
   <section id="v-daily" hidden>
     <div class="filters"><input type="date" id="dd" aria-label="วันที่"><button class="btn" id="dcopy">คัดลอกสรุปไปวาง LINE</button></div>
@@ -251,9 +272,48 @@ $('lf').onsubmit=async e=>{e.preventDefault();if(!pickTeam){$('lerr').textConten
 let ptAuto=true;$('pt').addEventListener('change',()=>ptAuto=false);
 function setMe(){if(ptAuto){$('pt').value=ME&&ME.team!=='admin'?ME.team:'all'}setTimeout(()=>{if(view()==='pending')renderPending()});if(!ME){$('me').innerHTML='ดูอย่างเดียว <button id="chg">เข้าสู่ระบบ</button>';$('chg').onclick=showPick;return}
   const t=ME.team==='admin'?'ผู้ดูแลโครงการ':TEAMS.find(x=>x.id===ME.team)?.name;$('me').innerHTML=`${esc(ME.name)} · <b>${esc(t||'')}</b> <button id="chg">เปลี่ยน</button> <button id="out">ออก</button>`;$('chg').onclick=showPick;$('out').onclick=()=>{ME=null;try{localStorage.removeItem('rv_me')}catch(e){}setMe();if(openRoom)renderRoom()}}
-function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v==='pending')renderPending();if(v==='daily')renderDaily();if(openRoom&&$('dlg').open&&!document.activeElement?.matches('#dbody input'))renderRoom()}
-const view=()=>({'#pending':'pending','#daily':'daily'}[location.hash]||'board');
-function route(){const v=view();['board','pending','daily'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));rerender();if(v==='daily'&&API)subLog()}
+let SEL=new Set(),BS='done';
+const myTasks=()=>!ME?[]:Object.keys(TASK).filter(k=>ME.team==='admin'||TASK[k].team===ME.team);
+function bulkPool(k){return k==='hk'?HKS:ROOMS}
+function parseRooms(txt,k){const ok=[],bad=[];const pool=new Set(bulkPool(k).map(String));
+  for(let t of txt.toUpperCase().split(/[\s,;\/]+/)){t=t.replace(/^HK/,'');if(!t)continue;const key=x=>k==='hk'?'HK'+x:String(x);
+    const m=t.match(/^(\d{3,4})-(\d{1,4})$/);
+    if(m){let a=+m[1],b=+m[2];if(b<100)b=Math.floor(a/100)*100+b;if(b<a||b-a>200){bad.push(t);continue}for(let x=a;x<=b;x++)if(pool.has(key(x)))ok.push(key(x))}
+    else if(/^\d{3,4}$/.test(t)&&pool.has(key(t)))ok.push(key(t));else bad.push(t)}
+  return{ok,bad}}
+function renderBulk(){
+  if(!ME){$('bwarn').innerHTML='<p class="warn">ต้องเข้าสู่ระบบด้วย PIN ทีมก่อน — <button class="linkbtn" id="blog">เข้าสู่ระบบ</button></p>';$('blog').onclick=showPick}else $('bwarn').innerHTML='';
+  const ks=myTasks(),cur=$('bt').value;
+  $('bt').innerHTML=ks.length?ks.map(k=>`<option value="${k}">${esc(TEAMS.find(t=>t.id===TASK[k].team).name)} · ${esc(TASK[k].n)}</option>`).join(''):'<option value="">— เข้าสู่ระบบเพื่อเลือกงาน —</option>';
+  if(ks.includes(cur))$('bt').value=cur;
+  $('bs').innerHTML=['done','issue','fixed','na',''].map(s=>`<button data-s="${s}" class="${s===BS?'on':''}">${ST[s]}</button>`).join('');
+  const k=$('bt').value;let html='';
+  if(k){const only=$('bopen').checked;
+    for(const f of FL){const list=(k==='hk'?['HK'+f.hk]:f.rooms.filter(n=>typeof n==='number').map(String)).filter(n=>!only||!isDone(tget(n,k).s)||SEL.has(n));if(!list.length)continue;
+      html+=`<div class="bfl"><b>ชั้น ${f.call}</b>${list.map(n=>{const s=tget(n,k).s||'';return`<button class="bp ${SEL.has(n)?'on':''} ${s==='issue'?'iss':''} ${isDone(s)?'dn':''}" data-b="${n}" title="${esc(ST[s])}${tget(n,k).n?' — '+esc(tget(n,k).n):''}">${esc(label(n))}</button>`}).join('')}${list.length>1?`<button class="all" data-f="${f.call}">เลือกทั้งชั้น</button>`:''}</div>`}
+    if(!html)html='<p class="note">งานนี้เสร็จครบทุกห้องแล้ว 🎉</p>'}
+  $('bfloors').innerHTML=html;bulkSum()}
+function bulkSum(){const a=[...SEL];$('bsum').textContent=a.length?`เลือก ${a.length} ห้อง → ${ST[BS]}: ${a.slice(0,30).map(label).join(', ')}${a.length>30?' …':''}`:'ยังไม่ได้เลือกห้อง';
+  $('bsave').disabled=!a.length||!ME||!$('bt').value;$('bsave').textContent=a.length?`บันทึก ${a.length} ห้อง`:'บันทึก'}
+$('bt').onchange=()=>{SEL.clear();renderBulk()};$('bopen').onchange=renderBulk;
+$('bs').onclick=e=>{const b=e.target.closest('button');if(!b)return;BS=b.dataset.s;renderBulk()};
+$('bfloors').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.b){const n=b.dataset.b;SEL.has(n)?SEL.delete(n):SEL.add(n);b.classList.toggle('on',SEL.has(n));bulkSum();return}
+  if(b.dataset.f){const btns=[...b.parentNode.querySelectorAll('[data-b]')];const all=btns.every(x=>SEL.has(x.dataset.b));btns.forEach(x=>{all?SEL.delete(x.dataset.b):SEL.add(x.dataset.b);x.classList.toggle('on',!all)});bulkSum()}};
+$('badd').onclick=()=>{const k=$('bt').value;if(!k)return;const{ok,bad}=parseRooms($('br').value,k);ok.forEach(n=>SEL.add(n));
+  $('bmsg').textContent=(ok.length?`เพิ่ม ${ok.length} ห้อง`:'')+(bad.length?` · ไม่พบ: ${bad.join(', ')}`:'');$('br').value='';renderBulk()};
+$('bclr').onclick=()=>{SEL.clear();$('bmsg').textContent='';renderBulk()};
+$('bsave').onclick=async()=>{const k=$('bt').value,note=$('bn').value.trim(),rooms=[...SEL];if(!k||!rooms.length||busy)return;
+  if(BS==='issue'&&!note){$('bn').focus();toast('สถานะ "มีปัญหา" ต้องใส่หมายเหตุ');return}
+  busy=true;$('bsave').disabled=true;$('bsave').textContent='กำลังบันทึก…';let done=0;
+  const apply=(n,at)=>{ROOMDATA[n]={...(ROOMDATA[n]||{}),t:{...(ROOMDATA[n]?.t||{}),[k]:{s:BS,n:note,by:ME.name,at}}}};
+  try{const j=await apiPost({action:'bulk',rooms,task:k,s:BS,n:note,by:ME.name,team:ME.team,pin:ME.pin});rooms.forEach(n=>apply(n,j.at));done=rooms.length}
+  catch(e){if(!/unknown action/.test(e.message)){toast('บันทึกไม่สำเร็จ: '+e.message);busy=false;bulkSum();return}
+    for(const n of rooms){try{const j=await apiPost({action:'update',room:n,task:k,s:BS,n:note,by:ME.name,team:ME.team,pin:ME.pin});apply(n,j.at);done++;$('bsave').textContent=`กำลังบันทึก ${done}/${rooms.length}…`}catch(x){toast(`ห้อง ${label(n)} ไม่สำเร็จ: ${x.message}`);break}}}
+  busy=false;toast(`บันทึกแล้ว ${done} ห้อง · ${TASK[k].n.split(' (')[0]} → ${ST[BS]}`);rooms.slice(0,done).forEach(n=>SEL.delete(n));renderKpis();renderBulk();loadAll()};
+function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v==='pending')renderPending();if(v==='daily')renderDaily();if(v==='bulk')renderBulk();if(openRoom&&$('dlg').open&&!document.activeElement?.matches('#dbody input'))renderRoom()}
+const view=()=>({'#pending':'pending','#daily':'daily','#bulk':'bulk'}[location.hash]||'board');
+function route(){const v=view();['board','pending','daily','bulk'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));rerender();if(v==='daily'&&API)subLog()}
 addEventListener('hashchange',route);
 try{const s=localStorage.getItem('rv_tf');if(s)$('tf').value=s}catch(e){}
 async function subLog(){const d=$('dd').value;try{const j=await apiGet({action:'log',d});if(d!==$('dd').value)return;LOG=j.log}catch(e){LOG=[]}if(view()==='daily')renderDaily()}
