@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ravindra Room Status</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: site-foreman clipboard, calm and exact; status at a glance
+   IDEA: the hotel's guestroom rack sheet, floor by floor, made live
+   PICTURE: the floor grid itself — each room a tile with four team bars
+   COLOUR and TYPE: deep sea header, white board, green/amber/red status; Hanken + Noto Sans Thai
+   LAYOUT: header band with search, tabs, then the board / pending list / daily log */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0a121c);--card:light-dark(#fff,#111c29);--ink:light-dark(#0f1b2a,#e8eef5);--mut:light-dark(#5c6b7c,#93a3b5);--line:light-dark(#dde3ea,#223144);
+--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#1e9e5a;--part:#f0a20f;--bad:#e3344c;--todo:light-dark(#d3dae3,#2b3a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:var(--sea);color:#fff;padding:22px max(4vw,16px) 0}
+.top h1{margin:0;font-weight:300;font-size:clamp(28px,4vw,44px);line-height:1.05}
+.top h1 b{font-weight:700}
+.sub{color:var(--sky);font-size:14px;margin:6px 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input,.bar select{height:44px;border-radius:10px;border:1px solid #2c4a6c;background:#0f3157;color:#fff;padding:0 12px;font-size:16px}
+.bar input{width:180px}.bar input::placeholder{color:#9fb7cf}
+.me{margin-left:auto;font-size:14px;color:#cfe3f5}
+.me button{background:none;border:1px solid #2c4a6c;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 28px;padding:4px 0 16px}
+.kpi b{display:block;font-size:clamp(24px,3vw,34px);font-weight:500;line-height:1.1}
+.kpi span{font-size:13px;color:#b9cde0}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#cfe3f5;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{padding:18px max(4vw,16px) 48px;max-width:1500px}
+.note{font-size:14px;color:var(--mut);margin:0 0 12px}
+.warn{background:light-dark(#fff4e0,#33260a);border:1px solid var(--part);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-bottom:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.scroll{overflow-x:auto}
+table.grid{border-collapse:separate;border-spacing:4px;font-size:13px}
+.grid th{font-weight:500;color:var(--mut);text-align:center;padding:2px 4px;white-space:nowrap}
+.grid th.fl{text-align:left;color:var(--ink);font-weight:700;font-size:14px}
+.grid th.fl small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.grid td.sum{text-align:right;white-space:nowrap;padding:0 6px;font-variant-numeric:tabular-nums}
+.grid tr.sec th{text-align:left;color:var(--ink);font-size:14px;padding-top:12px}
+.rm{width:54px;height:48px;border-radius:8px;border:2px solid transparent;background:var(--todo);cursor:pointer;padding:4px 4px 5px;display:flex;flex-direction:column;justify-content:space-between;font-weight:700;font-size:13px;color:var(--ink)}
+.rm:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+.rm.ok{background:var(--ok);color:#fff}.rm.part{background:light-dark(#ffe1a3,#5a420c)}.rm.bad{border-color:var(--bad);background:light-dark(#ffd9de,#4a1520)}
+.segs{display:flex;gap:2px}.segs i{flex:1;height:5px;border-radius:2px;background:light-dark(#b9c3cf,#3c4d63)}
+.segs i.ok{background:light-dark(#0f6b3b,#7ee2a8)}.segs i.part{background:var(--part)}.segs i.bad{background:var(--bad)}
+.rm.ok .segs i.ok{background:#c9f5dc}.rm.none{opacity:.35}.dup{width:54px;height:48px;border-radius:8px;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--mut);line-height:1.1}.dup small{font-size:10px}.rm.hk{border-style:dashed;border-color:light-dark(#8796a8,#4b5d74)}.rm.hk.bad{border-color:var(--bad);border-style:solid}
+.pct{display:inline-block;width:46px;height:6px;border-radius:3px;background:var(--todo);vertical-align:middle;margin-left:6px;overflow:hidden}.pct i{display:block;height:100%;background:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.tm h3{margin:0 0 4px;font-size:17px}.tm .big{font-size:30px;font-weight:500;line-height:1.1}
+.meter{height:8px;border-radius:4px;background:var(--todo);overflow:hidden;margin:8px 0 6px;display:flex}.meter i{display:block;height:100%}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters select,.filters input{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+table.list{width:100%;border-collapse:collapse;font-size:15px}
+.list th,.list td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.list th{font-size:13px;color:var(--mut);font-weight:500}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--todo)}
+.chip.bad{background:var(--bad);color:#fff}.chip.ok{background:var(--ok);color:#fff}.chip.na{background:light-dark(#e5e9ee,#26303d);color:var(--mut)}
+.linkbtn{background:none;border:0;color:light-dark(#0b5fa5,#8fd3ff);font-weight:700;cursor:pointer;padding:0;font-size:15px}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer;font-weight:500}
+.btn.pri{background:var(--sea);color:#fff;border-color:var(--sea)}
+.day h3{margin:16px 0 6px;font-size:17px}
+.day ul{margin:0;padding-left:18px}.day li{margin:3px 0}
+.t{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,96vw);max-height:92vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0a254099}
+.dh{background:var(--sea);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1}
+.dh h2{margin:0;font-size:32px;font-weight:500;line-height:1}.dh .x{margin-left:auto;background:none;border:0;color:#fff;font-size:28px;cursor:pointer;width:44px;height:44px}
+.db{padding:12px 20px 20px}
+.tg{border-top:1px solid var(--line);padding:10px 0}
+.tg h4{margin:4px 0 6px;font-size:15px;display:flex;gap:8px;align-items:center}
+.tg h4 em{font-style:normal;font-size:12px;color:var(--mut);font-weight:400}
+.task{padding:6px 0}
+.task .nm{font-weight:500;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.opts button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.opts button.on[data-s=""]{background:#5c6b7c;color:#fff;border-color:#5c6b7c}
+.opts button.on[data-s=done],.opts button.on[data-s=fixed]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.on[data-s=issue]{background:var(--bad);color:#fff;border-color:var(--bad)}
+.opts button.on[data-s=na]{background:#8796a8;color:#fff;border-color:#8796a8}
+.opts button:disabled{cursor:not-allowed;opacity:.55}
+.nrow{display:flex;gap:6px}.nrow input{flex:1;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.who{font-size:12px;color:var(--mut)}
+.hist{font-size:13px;color:var(--mut);margin:0;padding-left:16px}
+.pick{display:grid;gap:8px;margin-top:12px}
+.pick button{min-height:52px;text-align:left;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:16px;font-weight:500}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.me{margin-left:0;width:100%}.bar input{flex:1}.list{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1><b>Grand Ravindra</b> · Guestroom Status</h1>
+  <div class="sub">FTTX · ONU · IP-Phone · TV — อัปเดตรายห้องโดยแต่ละทีม</div>
+  <div class="bar">
+    <input id="q" inputmode="numeric" placeholder="เลขห้อง เช่น 1508" aria-label="ค้นหาห้อง">
+    <select id="tf" aria-label="ดูตามทีม"></select>
+    <div class="me" id="me">กำลังเชื่อมต่อ…</div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <nav id="nav"><a href="#board">ผังห้อง</a><a href="#pending">งานค้าง</a><a href="#daily">สรุปรายวัน</a></nav>
+</header>
+<main>
+  <div id="msg"></div>
+  <section id="v-board">
+    <div class="legend"><span><i style="background:var(--ok)"></i>เสร็จครบ</span><span><i style="background:var(--part)"></i>ทำไปบางส่วน</span><span><i style="background:var(--bad)"></i>มีปัญหา</span><span><i style="background:var(--todo)"></i>ยังไม่เริ่ม</span><span>แถบเล็กในห้อง = DJE · Inner · Mercury · ทีวี</span><span>ช่องขอบประ = โทรศัพท์แม่บ้าน (HK) ของชั้น — งาน Mercury</span></div>
+    <div class="scroll"><table class="grid" id="grid"></table></div>
+  </section>
+  <section id="v-pending" hidden>
+    <div class="teams" id="teamcards"></div>
+    <div class="filters"><select id="pt" aria-label="ทีม"></select><select id="ps" aria-label="สถานะ"><option value="open">ค้างทั้งหมด</option><option value="issue">เฉพาะที่มีปัญหา</option><option value="todo">ยังไม่ทำ</option></select><select id="pf" aria-label="ชั้น"></select></div>
+    <div class="card"><table class="list stack"><thead><tr><th>ห้อง</th><th>ชั้น</th><th>งานที่ค้าง</th></tr></thead><tbody id="plist"></tbody></table></div>
+  </section>
+  <section id="v-daily" hidden>
+    <div class="filters"><input type="date" id="dd" aria-label="วันที่"><button class="btn" id="dcopy">คัดลอกสรุปไปวาง LINE</button></div>
+    <div class="card day" id="dout"></div>
+  </section>
+</main>
+<dialog id="dlg"><div class="dh"><h2 id="dno"></h2><div><div id="dfl" style="font-size:13px;color:#b9cde0"></div><div id="dst" style="font-size:14px"></div></div><button class="x" id="dx" aria-label="ปิด">×</button></div><div class="db" id="dbody"></div></dialog>
+<dialog id="pickdlg"><div class="dh"><h2 style="font-size:22px">เข้าสู่ระบบเพื่ออัปเดตงาน</h2><button class="x" id="px" aria-label="ปิด">×</button></div><div class="db"><form id="lf" class="pick"><label>ชื่อของคุณ<input id="lname" required maxlength="40" style="width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px"></label><div>ทีม</div><div class="pick" id="pick"></div><label>PIN ของทีม<input id="lpin" required inputmode="numeric" type="password" style="width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px"></label><p id="lerr" class="note" style="color:var(--bad)"></p><button class="btn pri" type="submit">เข้าสู่ระบบ</button></form></div></dialog>
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<script>
+{
+const TEAMS=[
+ {id:'dje',name:'DJE',c:'#7c5cff',tasks:[['fttx','เดินสาย FTTX มาหลังทีวี + สาย LAN จากโทรศัพท์มา ONU'],['pwr_onu','สายไฟ ONU (บายพาส RCU — ไม่เสียบบัตรก็มีไฟ)'],['pwr_tv','สายไฟทีวี (ไม่บายพาส — ดึงบัตรแล้วตัดไฟตามเวลาหน่วง)']]},
+ {id:'inner',name:'Mercury (Inner)',c:'#0ea5b7',tasks:[['splice','Splice FTTX + เทสแสง'],['onu','ติดตั้ง ONU']]},
+ {id:'mit',name:'Mercury',c:'#ff5c8a',tasks:[['phone','ติดตั้ง IP-Phone + patch cord และทดสอบโทรติด'],['patch','ต่อ patch cord โทรศัพท์ ผนัง → ONU + เก็บสาย']]},
+ {id:'tv',name:'ทีมติดตั้งทีวี',c:'#f0a20f',tasks:[['tv','ติดตั้งทีวี + ต่อ HDMI/patch cord เข้า ONU']]}];
+const TASK={};TEAMS.forEach(t=>t.tasks.forEach(([k,n])=>TASK[k]={k,n,team:t.id}));
+const HKTASK=['hk','ติดตั้ง IP-Phone แม่บ้าน (HK) ประจำชั้น + ทดสอบโทรติด'];TASK.hk={k:'hk',n:HKTASK[1],team:'mit'};
+const isHK=n=>String(n).startsWith('HK');const label=n=>isHK(n)?'HK '+String(n).slice(2):String(n);
+const tasksOf=(n,team)=>isHK(n)?((!team||team==='all'||team==='mit')?['hk']:[]):Object.keys(TASK).filter(k=>k!=='hk'&&(!team||team==='all'||TASK[k].team===team));
+const ST={'':'ยังไม่ทำ',done:'เสร็จ',issue:'มีปัญหา',fixed:'แก้ไขแล้ว',na:'ไม่มี/ไม่ต้องทำ'};
+const isDone=s=>s==='done'||s==='fixed'||s==='na';
+// floors: [call floor label, real floor, HK no., rooms by column slot, section]
+const COLS=[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19];
+const FL=[];
+const ex=(c,r,list)=>FL.push({call:c,real:r,hk:8201+r,rooms:list,sec:'EXECUTIVE Floor'});
+ex(31,30,[3101,null,null,3102,3103,3104,3105,3106,3107]);
+[30,29,28].forEach(c=>ex(c,c-1,[1,2,3,4,5,6,7,8,9].map(i=>c*100+i)));
+for(const c of [26,25,24,23,22,21,20,19,18,17,16,15,14,12,11,10,9,8]){const r=c>=14?c-1:c;FL.push({call:c,real:r,hk:8201+r,rooms:COLS.map(i=>c*100+i),sec:'Guestroom Floor'})}
+FL.push({call:7,real:7,hk:8208,rooms:[701,702,703,704,705,706,707,708,709,710,711,712],sec:'Guestroom Floor'});
+FL.push({call:6,real:6,hk:8207,rooms:[601,602,603,604,'u505','u506','u507','u508','u509','u510','u511',605],sec:'Guestroom Floor'});
+FL.push({call:5,real:5,hk:8206,rooms:[501,502,503,504,505,506,507,508,509,510,511],sec:'Guestroom Floor'});
+const ROOMS=[];const RFL={};FL.forEach(f=>f.rooms.forEach(n=>{if(typeof n==='number'){ROOMS.push(n);RFL[n]=f}}));
+const HKS=FL.map(f=>'HK'+f.hk);FL.forEach(f=>RFL['HK'+f.hk]=f);const ALL=[...ROOMS,...HKS];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'});
+const hhmm=ms=>new Date(ms).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
+let ME=null,ROOMDATA={},LOG=[],openRoom=null,pickTeam=null,busy=false;try{ME=JSON.parse(localStorage.getItem('rv_me')||'null')}catch(e){}
+const API=window.RV_API||'';
+async function apiGet(q){const r=await fetch(API+'?'+new URLSearchParams(q));const j=await r.json();if(!j.ok)throw new Error(j.err||'error');return j}
+async function apiPost(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});const j=await r.json();if(!j.ok)throw new Error(j.err||'error');return j}
+
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
+const tget=(n,k)=>ROOMDATA[n]?.t?.[k]||{};
+function stateOf(n,team){const ks=tasksOf(n,team);if(!ks.length)return'none';
+  const ss=ks.map(k=>tget(n,k).s||'');if(ss.some(s=>s==='issue'))return'bad';if(ss.every(isDone))return'ok';if(ss.some(s=>s))return'part';return''}
+function teamPct(team){let d=0,tot=0;ALL.forEach(n=>tasksOf(n,team).forEach(k=>{tot++;if(isDone(tget(n,k).s))d++}));return[d,tot]}
+// selects
+const tfOpts='<option value="all">ทุกทีม</option>'+TEAMS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+$('tf').innerHTML=tfOpts;$('pt').innerHTML=tfOpts;
+$('pf').innerHTML='<option value="">ทุกชั้น</option>'+FL.map(f=>`<option value="${f.call}">ชั้น ${f.call}</option>`).join('');
+$('dd').value=today();
+function renderKpis(){const c={ok:0,part:0,bad:0,'':0};ROOMS.forEach(n=>c[stateOf(n)]++);const hkd=HKS.filter(n=>stateOf(n)==='ok').length;
+  $('kpis').innerHTML=`<div class="kpi"><b>${c.ok}/${ROOMS.length}</b><span>ห้องเสร็จครบ (${Math.round(c.ok/ROOMS.length*100)}%)</span></div><div class="kpi"><b>${c.part}</b><span>ทำไปบางส่วน</span></div><div class="kpi"><b style="color:var(--pink)">${c.bad}</b><span>ห้องมีปัญหา</span></div><div class="kpi"><b>${c['']}</b><span>ยังไม่เริ่ม</span></div><div class="kpi"><b>${hkd}/${HKS.length}</b><span>โทรศัพท์แม่บ้าน (HK)</span></div>`}
+function renderGrid(){const tf=$('tf').value;let h='',sec='';
+  for(const f of FL){if(f.sec!==sec){sec=f.sec;h+=`<tr class="sec"><th colspan="${COLS.length+4}">${sec}</th></tr><tr><th></th>${(sec.startsWith('EXEC')?[1,2,3,4,5,6,7,8,9]:COLS).map(i=>`<th>${String(i).padStart(2,'0')}</th>`).join('')}${sec.startsWith('EXEC')?`<th colspan="${COLS.length-9}"></th>`:''}<th>เสร็จ</th><th>HK โทรศัพท์แม่บ้าน</th></tr>`}
+    let done=0,tot=0;h+=`<tr><th class="fl">${f.call}<small>ชั้นจริง ${f.real}</small></th>`;
+    for(let i=0;i<COLS.length;i++){const n=f.rooms[i];if(!n){h+='<td></td>';continue}if(typeof n==='string'){h+=`<td><div class="dup" title="ชั้นบนของห้อง duplex ${n.slice(1)}">${n.slice(1)}<small>ชั้นบน</small></div></td>`;continue}tot++;const s=stateOf(n,tf);if(s==='ok')done++;
+      const seg=TEAMS.map(t=>`<i class="${stateOf(n,t.id)}"></i>`).join('');
+      h+=`<td><button class="rm ${s}" data-r="${n}" title="ห้อง ${n}">${n}<span class="segs">${seg}</span></button></td>`}
+    const p=tot?Math.round(done/tot*100):0;h+=`<td class="sum">${done}/${tot}<span class="pct"><i style="width:${p}%"></i></span></td><td><button class="rm hk ${stateOf('HK'+f.hk,tf)}" data-r="HK${f.hk}" title="โทรศัพท์แม่บ้าน ชั้น ${f.call}">${f.hk}<span class="segs"><i class="${stateOf('HK'+f.hk)}"></i></span></button></td></tr>`}
+  $('grid').innerHTML=h}
+function openTasks(n,team,mode){const out=[];for(const k of tasksOf(n,team)){const s=tget(n,k).s||'';if(isDone(s))continue;if(mode==='issue'&&s!=='issue')continue;if(mode==='todo'&&s)continue;out.push({k,s,n:tget(n,k).n})}return out}
+function renderPending(){
+  $('teamcards').innerHTML=TEAMS.map(t=>{const[d,tot]=teamPct(t.id);let bad=0;ROOMS.forEach(n=>t.tasks.forEach(([k])=>{if(tget(n,k).s==='issue')bad++}));const p=tot?d/tot*100:0;
+    return`<div class="card tm"><h3 style="color:${t.c}">${esc(t.name)}</h3><div class="big">${Math.round(p)}%</div><div class="meter"><i style="width:${p}%;background:${t.c}"></i></div><div class="t">เสร็จ ${d}/${tot} งาน · ค้าง ${tot-d} · มีปัญหา ${bad}</div></div>`}).join('');
+  const team=$('pt').value,mode=$('ps').value,fl=$('pf').value;let rows='',c=0;
+  for(const n of ALL){if(fl&&String(RFL[n].call)!==fl)continue;const o=openTasks(n,team,mode);if(!o.length)continue;c++;
+    rows+=`<tr><td><button class="linkbtn" data-r="${n}">${label(n)}</button></td><td>${RFL[n].call}</td><td>${o.map(x=>`<span class="chip ${x.s==='issue'?'bad':''}" title="${esc(x.n)}">${esc(TASK[x.k].n.split(' (')[0].split(' — ')[0])}${x.s==='issue'?' ⚠':''}</span>${x.s==='issue'&&x.n?`<span class="t">${esc(x.n)}</span> `:''}`).join('')}</td></tr>`}
+  $('plist').innerHTML=rows||'<tr><td colspan="3" class="note">ไม่มีงานค้างตามตัวกรองนี้</td></tr>'}
+function resolveNames(){}
+const nm=i=>i||'—';
+function dailyGroups(){const g={};for(const e of LOG){(g[e.team]=g[e.team]||[]).push(e)}Object.values(g).forEach(a=>a.sort((x,y)=>x.at-y.at));return g}
+function renderDaily(){const g=dailyGroups();resolveNames(LOG.map(e=>e.by));
+  if(!LOG.length){$('dout').innerHTML=`<p class="note">ยังไม่มีการอัปเดตในวันที่ ${esc($('dd').value)}</p>`;return}
+  $('dout').innerHTML=TEAMS.filter(t=>g[t.id]).map(t=>{const a=g[t.id];const rooms=new Set(a.map(e=>e.room));
+    return`<h3 style="color:${t.c}">${esc(t.name)} — ${rooms.size} ห้อง, ${a.length} รายการ</h3><ul>${a.map(e=>`<li><span class="t">${hhmm(e.at)}</span> <button class="linkbtn" data-r="${esc(e.room)}">${esc(label(e.room))}</button> · ${esc(TASK[e.task]?.n.split(' (')[0]||e.task)} → <span class="chip ${e.s==='issue'?'bad':isDone(e.s)?'ok':''}">${esc(ST[e.s]??e.s)}</span>${e.n?` <span class="t">“${esc(e.n)}”</span>`:''} <span class="who">— ${esc(nm(e.by))}</span></li>`).join('')}</ul>`}).join('')}
+function dailyText(){const g=dailyGroups();let s=`สรุปงานห้องพัก Grand Ravindra วันที่ ${$('dd').value}\n`;
+  for(const t of TEAMS){const a=g[t.id];if(!a)continue;s+=`\n[${t.name}] ${new Set(a.map(e=>e.room)).size} ห้อง\n`;
+    const by={};a.forEach(e=>{const k=TASK[e.task]?.n.split(' (')[0]||e.task;(by[k+' → '+(ST[e.s]??e.s)]=by[k+' → '+(ST[e.s]??e.s)]||[]).push(label(e.room)+(e.s==='issue'&&e.n?` (${e.n})`:''))});
+    for(const k in by)s+=`- ${k}: ${[...new Set(by[k])].join(', ')}\n`}
+  const bad=[];ALL.forEach(n=>{if(stateOf(n)==='bad')bad.push(label(n))});if(bad.length)s+=`\nห้องที่ยังมีปัญหา: ${bad.join(', ')}\n`;return s}
+function canEditTeam(tid){return !!ME&&(ME.team==='admin'||ME.team===tid)}
+function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').textContent=label(n);$('dfl').textContent=`ชั้น ${f.call} (ชั้นจริง ${f.real}) · HK ${f.hk}`;
+  const s=stateOf(n);$('dst').textContent={ok:'เสร็จครบทุกงาน',part:'ทำไปบางส่วน',bad:'มีปัญหา',' ':''}[s]||'ยังไม่เริ่ม';
+  resolveNames(Object.keys(TASK).map(k=>tget(n,k).by));
+  let h=!ME?'<p class="warn">ดูได้อย่างเดียว — <button class="linkbtn" id="pickNow">เข้าสู่ระบบด้วย PIN ทีม</button> เพื่ออัปเดต</p>':'';
+  for(const t of TEAMS){const tk=tasksOf(n,t.id);if(!tk.length)continue;const ed=canEditTeam(t.id);h+=`<div class="tg"><h4 style="color:${t.c}">${esc(t.name)}${ed?'':'<em>ดูอย่างเดียว</em>'}</h4>`;
+    for(const k of tk){const name=TASK[k].n;const v=tget(n,k);const cur=v.s||'';
+      h+=`<div class="task" data-k="${k}"><div class="nm">${esc(name)}</div><div class="opts">${Object.keys(ST).map(o=>`<button data-s="${o}" class="${o===cur?'on':''}" ${ed?'':'disabled'}>${ST[o]}</button>`).join('')}</div>`+
+      `<div class="nrow"><input value="${esc(v.n||'')}" placeholder="หมายเหตุ เช่น ไฟเบอร์หัก, แลนใช้ไม่ได้" ${ed?'':'disabled'} aria-label="หมายเหตุ ${esc(name)}"><button class="btn" data-save ${ed?'':'disabled'}>บันทึก</button></div>`+
+      (v.at?`<div class="who">ล่าสุด: ${esc(ST[cur]??cur)} โดย ${esc(nm(v.by))} · ${new Date(v.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})}</div>`:'')+'</div>'}
+    h+='</div>'}
+  h+='<div class="tg"><h4>ประวัติห้องนี้</h4><ul class="hist" id="hist"><li>กำลังโหลด…</li></ul></div>';
+  $('dbody').innerHTML=h;loadHist(n)}
+async function loadHist(n){try{const j=await apiGet({action:'hist',room:String(n)});if(openRoom!==n)return;const a=j.log.sort((x,y)=>y.at-x.at);const el=$('hist');if(!el)return;
+  el.innerHTML=a.length?a.map(e=>`<li>${new Date(e.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})} · ${esc(TEAMS.find(t=>t.id===e.team)?.name||e.team)} · ${esc(TASK[e.task]?.n.split(' (')[0]||e.task)} → ${esc(ST[e.s]??e.s)}${e.n?` “${esc(e.n)}”`:''} — ${esc(nm(e.by))}</li>`).join(''):'<li>ยังไม่มีประวัติ</li>'}catch(e){const el=$('hist');if(el)el.innerHTML='<li>โหลดประวัติไม่ได้</li>'}}
+async function saveTask(n,k,s,note){if(!ME||busy)return;const cur=tget(n,k);if((cur.s||'')===s&&(cur.n||'')===note)return;busy=true;
+  try{const j=await apiPost({action:'update',room:String(n),task:k,s,n:note,by:ME.name,team:ME.team,pin:ME.pin});
+    const v={s,n:note,by:ME.name+' ('+(ME.team==='admin'?'ผู้ดูแลโครงการ':TEAMS.find(t=>t.id===ME.team).name)+')',at:j.at};ROOMDATA[n]={...(ROOMDATA[n]||{}),t:{...(ROOMDATA[n]?.t||{}),[k]:v}};
+    toast(`บันทึกแล้ว: ${label(n)} · ${ST[s]}`);rerender();if(view()==='daily')subLog()}
+  catch(e){toast('บันทึกไม่สำเร็จ: '+(e.message||'ลองอีกครั้ง'));if(/PIN/.test(e.message)){ME=null;try{localStorage.removeItem('rv_me')}catch(x){}setMe();if(openRoom)renderRoom()}}
+  finally{busy=false}}
+$('dbody').addEventListener('click',e=>{if(e.target.id==='pickNow'){showPick();return}
+  const b=e.target.closest('button');if(!b||b.disabled)return;const row=b.closest('.task');if(!row)return;const k=row.dataset.k,inp=row.querySelector('input');
+  if(b.dataset.s!==undefined){const s=b.dataset.s;if(s==='issue'&&!inp.value.trim()){inp.focus();inp.placeholder='ใส่รายละเอียดปัญหาก่อน แล้วกด "มีปัญหา" อีกครั้ง';toast('กรุณาใส่รายละเอียดปัญหา');return}saveTask(openRoom,k,s,inp.value.trim())}
+  else if('save' in b.dataset)saveTask(openRoom,k,tget(openRoom,k).s||'',inp.value.trim())});
+function openDlg(n){n=String(n).trim().toUpperCase().replace(/\s/g,'');if(!RFL[n]&&RFL['HK'+n])n='HK'+n;if(!RFL[n]){toast('ไม่พบห้อง '+n);return}openRoom=n;renderRoom();if(!$('dlg').open)$('dlg').showModal()}
+$('dx').onclick=()=>$('dlg').close();$("dlg").addEventListener("close",()=>{openRoom=null;$("q").select()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b&&!b.closest('#dbody'))openDlg(b.dataset.r)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){openDlg($('q').value.trim());}});
+$('q').addEventListener('input',()=>{const v=$('q').value.trim();if(v.length>=3&&(RFL[v]||RFL['HK'+v.toUpperCase().replace(/^HK\s*/,'')]))openDlg(v.replace(/^hk\s*/i,''))});
+['tf'].forEach(i=>$(i).onchange=()=>{try{localStorage.setItem('rv_tf',$('tf').value)}catch(e){}renderGrid()});
+['pt','ps','pf'].forEach(i=>$(i).onchange=renderPending);
+$('dd').onchange=subLog;
+$('dcopy').onclick=async()=>{try{await navigator.clipboard.writeText(dailyText());toast('คัดลอกแล้ว วางใน LINE ได้เลย')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}};
+function showPick(){pickTeam=ME?.team||null;$('lname').value=ME?.name||'';$('lpin').value='';$('lerr').textContent='';drawPick();$('pickdlg').showModal()}
+function drawPick(){$('pick').innerHTML=[...TEAMS.map(t=>[t.id,t.name,t.c]),['admin','ผู้ดูแลโครงการ (แก้ได้ทุกทีม)','#0a2540']].map(([id,n,c])=>`<button type="button" data-t="${id}" style="border-left:6px solid ${c};${pickTeam===id?'outline:3px solid '+c:''}">${esc(n)}</button>`).join('')}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickTeam=b.dataset.t;drawPick()};$('px').onclick=()=>$('pickdlg').close();
+$('lf').onsubmit=async e=>{e.preventDefault();if(!pickTeam){$('lerr').textContent='กรุณาเลือกทีม';return}const me={name:$('lname').value.trim(),team:pickTeam,pin:$('lpin').value.trim()};$('lerr').textContent='กำลังตรวจสอบ…';
+  try{await apiPost({action:'login',team:me.team,pin:me.pin});ME=me;try{localStorage.setItem('rv_me',JSON.stringify(me))}catch(x){}$('pickdlg').close();setMe();if(openRoom)renderRoom();toast('เข้าสู่ระบบแล้ว')}catch(x){$('lerr').textContent=x.message==='PIN ไม่ถูกต้อง'?'PIN ไม่ถูกต้อง':'เชื่อมต่อไม่ได้ ลองอีกครั้ง'}}
+function setMe(){if(!ME){$('me').innerHTML='ดูอย่างเดียว <button id="chg">เข้าสู่ระบบ</button>';$('chg').onclick=showPick;return}
+  const t=ME.team==='admin'?'ผู้ดูแลโครงการ':TEAMS.find(x=>x.id===ME.team)?.name;$('me').innerHTML=`${esc(ME.name)} · <b>${esc(t||'')}</b> <button id="chg">เปลี่ยน</button> <button id="out">ออก</button>`;$('chg').onclick=showPick;$('out').onclick=()=>{ME=null;try{localStorage.removeItem('rv_me')}catch(e){}setMe();if(openRoom)renderRoom()}}
+function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v==='pending')renderPending();if(v==='daily')renderDaily();if(openRoom&&$('dlg').open&&!document.activeElement?.matches('#dbody input'))renderRoom()}
+const view=()=>({'#pending':'pending','#daily':'daily'}[location.hash]||'board');
+function route(){const v=view();['board','pending','daily'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));rerender();if(v==='daily'&&API)subLog()}
+addEventListener('hashchange',route);
+try{const s=localStorage.getItem('rv_tf');if(s)$('tf').value=s}catch(e){}
+async function subLog(){const d=$('dd').value;try{const j=await apiGet({action:'log',d});if(d!==$('dd').value)return;LOG=j.log}catch(e){LOG=[]}if(view()==='daily')renderDaily()}
+route();
+async function loadAll(first){try{const j=await apiGet({action:'all'});ROOMDATA=j.rooms;$('msg').innerHTML='';rerender()}catch(e){$('msg').innerHTML='<div class="warn">เชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลที่เห็นอาจยังไม่อัปเดต — กำลังลองใหม่</div>'}}
+setMe();if(!API){$('msg').innerHTML='<div class="warn">ยังไม่ได้ใส่ลิงก์ Apps Script ในไฟล์ config.js</div>'}else{$('msg').innerHTML='<div class="note">กำลังโหลดข้อมูล…</div>';loadAll(true);subLog();setInterval(()=>{if(!document.hidden&&!busy){loadAll();if(view()==='daily')subLog()}},30000)}
+}
+</script>
+</body>
+</html>
