@@ -62,6 +62,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .list th,.list td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .list th{font-size:13px;color:var(--mut);font-weight:500}
 .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--todo)}
+.chip.mine{background:var(--bad);color:#fff}.chip.iss{box-shadow:inset 0 0 0 2px var(--bad);font-weight:700}.chip.mine.iss{box-shadow:inset 0 0 0 2px #7a0d1e}.legend .chip{font-weight:500;margin-right:4px}
 .chip.bad{background:var(--bad);color:#fff}.chip.ok{background:var(--ok);color:#fff}.chip.na{background:light-dark(#e5e9ee,#26303d);color:var(--mut)}
 .linkbtn{background:none;border:0;color:light-dark(#0b5fa5,#8fd3ff);font-weight:700;cursor:pointer;padding:0;font-size:15px}
 .btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer;font-weight:500}
@@ -119,7 +120,8 @@ dialog::backdrop{background:#0a254099}
   <section id="v-pending" hidden>
     <div class="teams" id="teamcards"></div>
     <div class="filters"><select id="pt" aria-label="ทีม"></select><select id="ps" aria-label="สถานะ"><option value="open">ค้างทั้งหมด</option><option value="issue">เฉพาะที่มีปัญหา</option><option value="todo">ยังไม่ทำ</option></select><select id="pf" aria-label="ชั้น"></select></div>
-    <div class="card"><table class="list stack"><thead><tr><th>ห้อง</th><th>ชั้น</th><th>งานที่ค้าง</th></tr></thead><tbody id="plist"></tbody></table></div>
+    <div class="legend" id="plegend"></div>
+    <div class="card"><table class="list stack"><thead><tr><th>ห้อง</th><th>ชั้น</th><th>งานที่ค้าง</th></tr></thead><tbody id="plist"></tbody></table><p class="note" id="pnote" style="margin:12px 0 0">สีแดง = งานที่ทีมคุณรับผิดชอบและต้องเข้าไปอัปเดต · สีเทา = งานของทีมอื่น กดเข้าห้องดูได้แต่แก้ไม่ได้ · ⚠ = มีปัญหาต้องแก้ไข (ดูหมายเหตุ)</p></div>
   </section>
   <section id="v-daily" hidden>
     <div class="filters"><input type="date" id="dd" aria-label="วันที่"><button class="btn" id="dcopy">คัดลอกสรุปไปวาง LINE</button></div>
@@ -185,12 +187,15 @@ function renderGrid(){const tf=$('tf').value;let h='',sec='';
     const p=tot?Math.round(done/tot*100):0;h+=`<td class="sum">${done}/${tot}<span class="pct"><i style="width:${p}%"></i></span></td><td><button class="rm hk ${stateOf('HK'+f.hk,tf)}" data-r="HK${f.hk}" title="โทรศัพท์แม่บ้าน ชั้น ${f.call}">${f.hk}<span class="segs"><i class="${stateOf('HK'+f.hk)}"></i></span></button></td></tr>`}
   $('grid').innerHTML=h}
 function openTasks(n,team,mode){const out=[];for(const k of tasksOf(n,team)){const s=tget(n,k).s||'';if(isDone(s))continue;if(mode==='issue'&&s!=='issue')continue;if(mode==='todo'&&s)continue;out.push({k,s,n:tget(n,k).n})}return out}
+const isMine=k=>!!ME&&(ME.team==='admin'||TASK[k].team===ME.team);
+const shortName=k=>TASK[k].n.split(' (')[0].split(' — ')[0];
 function renderPending(){
+  $('plegend').innerHTML=ME?`<span><b class="chip mine">แดง</b> งานของทีมคุณที่ต้องทำ</span><span><b class="chip">เทา</b> งานของทีมอื่น (ดูได้ แก้ไม่ได้)</span><span><b class="chip iss">⚠ มีปัญหา</b> ต้องแก้ไข พร้อมหมายเหตุ</span>`:`<span>เข้าสู่ระบบด้วย PIN ทีม เพื่อให้งานของทีมคุณแสดงเป็นสีแดง</span><span><b class="chip iss">⚠ มีปัญหา</b> ต้องแก้ไข</span>`;
   $('teamcards').innerHTML=TEAMS.map(t=>{const[d,tot]=teamPct(t.id);let bad=0;ROOMS.forEach(n=>t.tasks.forEach(([k])=>{if(tget(n,k).s==='issue')bad++}));const p=tot?d/tot*100:0;
     return`<div class="card tm"><h3 style="color:${t.c}">${esc(t.name)}</h3><div class="big">${Math.round(p)}%</div><div class="meter"><i style="width:${p}%;background:${t.c}"></i></div><div class="t">เสร็จ ${d}/${tot} งาน · ค้าง ${tot-d} · มีปัญหา ${bad}</div></div>`}).join('');
   const team=$('pt').value,mode=$('ps').value,fl=$('pf').value;let rows='',c=0;
   for(const n of ALL){if(fl&&String(RFL[n].call)!==fl)continue;const o=openTasks(n,team,mode);if(!o.length)continue;c++;
-    rows+=`<tr><td><button class="linkbtn" data-r="${n}">${label(n)}</button></td><td>${RFL[n].call}</td><td>${o.map(x=>`<span class="chip ${x.s==='issue'?'bad':''}" title="${esc(x.n)}">${esc(TASK[x.k].n.split(' (')[0].split(' — ')[0])}${x.s==='issue'?' ⚠':''}</span>${x.s==='issue'&&x.n?`<span class="t">${esc(x.n)}</span> `:''}`).join('')}</td></tr>`}
+    rows+=`<tr><td><button class="linkbtn" data-r="${n}">${label(n)}</button></td><td>${RFL[n].call}</td><td>${o.map(x=>{const mine=isMine(x.k);return`<span class="chip ${mine?'mine':''} ${x.s==='issue'?'iss':''}" title="${esc(TEAMS.find(t=>t.id===TASK[x.k].team).name)}${x.n?' — '+esc(x.n):''}">${x.s==='issue'?'⚠ ':''}${esc(shortName(x.k))}${x.s==='issue'&&x.n?' · '+esc(x.n):''}</span>`}).join('')}</td></tr>`}
   $('plist').innerHTML=rows||'<tr><td colspan="3" class="note">ไม่มีงานค้างตามตัวกรองนี้</td></tr>'}
 function resolveNames(){}
 const nm=i=>i||'—';
@@ -243,7 +248,8 @@ function drawPick(){$('pick').innerHTML=[...TEAMS.map(t=>[t.id,t.name,t.c]),['ad
 $('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickTeam=b.dataset.t;drawPick()};$('px').onclick=()=>$('pickdlg').close();
 $('lf').onsubmit=async e=>{e.preventDefault();if(!pickTeam){$('lerr').textContent='กรุณาเลือกทีม';return}const me={name:$('lname').value.trim(),team:pickTeam,pin:$('lpin').value.trim()};$('lerr').textContent='กำลังตรวจสอบ…';
   try{await apiPost({action:'login',team:me.team,pin:me.pin});ME=me;try{localStorage.setItem('rv_me',JSON.stringify(me))}catch(x){}$('pickdlg').close();setMe();if(openRoom)renderRoom();toast('เข้าสู่ระบบแล้ว')}catch(x){$('lerr').textContent=x.message==='PIN ไม่ถูกต้อง'?'PIN ไม่ถูกต้อง':'เชื่อมต่อไม่ได้ ลองอีกครั้ง'}}
-function setMe(){if(!ME){$('me').innerHTML='ดูอย่างเดียว <button id="chg">เข้าสู่ระบบ</button>';$('chg').onclick=showPick;return}
+let ptAuto=true;$('pt').addEventListener('change',()=>ptAuto=false);
+function setMe(){if(ptAuto){$('pt').value=ME&&ME.team!=='admin'?ME.team:'all'}setTimeout(()=>{if(view()==='pending')renderPending()});if(!ME){$('me').innerHTML='ดูอย่างเดียว <button id="chg">เข้าสู่ระบบ</button>';$('chg').onclick=showPick;return}
   const t=ME.team==='admin'?'ผู้ดูแลโครงการ':TEAMS.find(x=>x.id===ME.team)?.name;$('me').innerHTML=`${esc(ME.name)} · <b>${esc(t||'')}</b> <button id="chg">เปลี่ยน</button> <button id="out">ออก</button>`;$('chg').onclick=showPick;$('out').onclick=()=>{ME=null;try{localStorage.removeItem('rv_me')}catch(e){}setMe();if(openRoom)renderRoom()}}
 function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v==='pending')renderPending();if(v==='daily')renderDaily();if(openRoom&&$('dlg').open&&!document.activeElement?.matches('#dbody input'))renderRoom()}
 const view=()=>({'#pending':'pending','#daily':'daily'}[location.hash]||'board');
