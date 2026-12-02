@@ -64,6 +64,11 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--todo)}
 .rembox{background:light-dark(#fff8e6,#2a2210);border:1px solid light-dark(#f3d48a,#5a4614);border-radius:10px;padding:10px 12px;margin:4px 0 8px;font-size:14px}.rembox .nrow{margin-top:6px}
 .rm{position:relative}.rm.hasrem::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#f0a20f;box-shadow:0 0 0 1.5px var(--card)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tkbox{background:light-dark(#fff0f2,#2c1218);border:1px solid light-dark(#f5b3bf,#5c2330);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:14px}.tkrow{border-top:1px solid light-dark(#f5cdd4,#4a2029);padding:8px 0}.tkrow:first-of-type{border-top:0}.tkbox .nrow{margin-top:6px;flex-wrap:wrap}.tkbox .nrow .btn{min-height:40px}
+.tkb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;padding:0 4px;box-shadow:0 0 0 2px var(--bg)}.tkb.wait{background:var(--part)}.rm.hasrem::after{right:auto;left:3px}
+a.kl{color:inherit;text-decoration:none}a.kl:hover span{text-decoration:underline}
+#tklist td{font-size:14px}#tklist input[type=checkbox]{width:22px;height:22px}.tkprev td{padding:4px}.tkprev input,.tkprev select{width:100%;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:15px}
 .pres{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.pre{min-height:34px;padding:0 10px;border-radius:16px;border:1px dashed var(--bad);background:transparent;color:light-dark(#b3172f,#ff8a9b);cursor:pointer;font-size:13px}
 .bstep h3{margin:0 0 10px;font-size:17px}.bfl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.bfl b{width:64px;font-size:14px}.bfl .all{font-size:13px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .bp{min-width:58px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;font-size:14px}.bp.on{background:var(--sea);color:#fff;border-color:var(--sea)}.bp.iss{box-shadow:inset 0 0 0 2px var(--bad)}.bp.dn{opacity:.45}
@@ -101,7 +106,7 @@ dialog::backdrop{background:#0a254099}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
-@media(max-width:600px){.me{margin-left:0;width:100%}.bar input{flex:1}.list{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(max-width:600px){.bbar{flex-wrap:wrap;gap:6px}.bbar>div,.bbar>input{flex:1 1 100%!important}.bbar .btn{flex:1;padding:0 8px}.me{margin-left:0;width:100%}.bar input{flex:1}.list{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -115,7 +120,7 @@ dialog::backdrop{background:#0a254099}
     <div class="me" id="me">กำลังเชื่อมต่อ…</div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav id="nav"><a href="#board">ผังห้อง</a><a href="#pending">งานค้าง</a><a href="#daily">สรุปรายวัน</a><a href="#bulk">อัปเดตหลายห้อง</a></nav>
+  <nav id="nav"><a href="#board">ผังห้อง</a><a href="#pending">งานค้าง</a><a href="#daily">สรุปรายวัน</a><a href="#bulk">อัปเดตหลายห้อง</a><a href="#tickets">แจ้งซ่อม</a></nav>
 </header>
 <main>
   <div id="msg"></div>
@@ -128,6 +133,14 @@ dialog::backdrop{background:#0a254099}
     <div class="filters"><select id="pt" aria-label="ทีม"></select><select id="ps" aria-label="สถานะ"><option value="open">ค้างทั้งหมด</option><option value="issue">เฉพาะที่มีปัญหา</option><option value="todo">ยังไม่ทำ</option></select><select id="pf" aria-label="ชั้น"></select></div>
     <div class="legend" id="plegend"></div>
     <div class="card"><table class="list stack"><thead><tr><th>ห้อง</th><th>ชั้น</th><th>งานที่ค้าง</th></tr></thead><tbody id="plist"></tbody></table><p class="note" id="pnote" style="margin:12px 0 0">สีแดง = งานที่ทีมคุณรับผิดชอบและต้องเข้าไปอัปเดต · สีเทา = งานของทีมอื่น กดเข้าห้องดูได้แต่แก้ไม่ได้ · ⚠ = มีปัญหาต้องแก้ไข (ดูหมายเหตุ)</p></div>
+  </section>
+  <section id="v-tickets" hidden>
+    <div class="card" id="tknewcard"><h3 style="margin:0 0 8px;font-size:17px">แจ้งปัญหาใหม่</h3>
+      <div id="tknewbody"></div>
+    </div>
+    <div class="filters"><select id="tfs" aria-label="สถานะ"><option value="act">ยังไม่ปิด (ทั้งหมด)</option><option value="open">แจ้งเข้า / นัดแก้</option><option value="fixed">แก้แล้ว รอตรวจ</option><option value="verified">ตรวจสอบผ่าน</option><option value="all">ทั้งหมด</option></select><select id="tft" aria-label="ทีม"></select><select id="tff" aria-label="ชั้น"></select></div>
+    <div class="card"><table class="list stack"><thead><tr><th></th><th>ID</th><th>ห้อง</th><th>ปัญหา</th><th>ทีม / งาน</th><th>สถานะ</th><th>แจ้งเมื่อ</th><th>ความคืบหน้า</th></tr></thead><tbody id="tklist"></tbody></table></div>
+    <div class="bbar" id="tkbar"><div id="tksum" style="flex:1;font-size:14px">เลือกรายการเพื่ออัปเดต</div><input id="tknote" placeholder="หมายเหตุ / วันนัด" aria-label="หมายเหตุ" style="height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;min-width:140px;flex:1"><button class="btn" data-to="sched">นัด/อัปเดต</button><button class="btn" data-to="fixed">แก้แล้ว</button><button class="btn pri" data-to="verified">ตรวจสอบผ่าน</button><button class="btn" data-to="open">ไม่ผ่าน</button></div>
   </section>
   <section id="v-bulk" hidden>
     <div id="bwarn"></div>
@@ -165,7 +178,15 @@ const TEAMS=[
  {id:'mit',name:'Mercury',c:'#ff5c8a',tasks:[['phone','ติดตั้ง IP-Phone + patch cord และทดสอบโทรติด'],['patch','ต่อ patch cord โทรศัพท์ ผนัง → ONU + เก็บสาย']]}];
 const PRESET={fttx:['เทสแล้วมีปัญหา ต้องดึงใหม่ (Splice แล้วยังไม่ได้)','ไฟเบอร์หัก','ไฟเบอร์โดนตัด'],lan:['สายแลนโทรศัพท์มีปัญหา'],pwr_onu:['ไฟ ONU ไม่ bypass RCU'],splice:['เทสแสงไม่ผ่าน'],onu:['รอคอนฟิก','ONU ไม่ออนไลน์'],phone:['โทรไม่ติด','ไม่มีเครื่องโทรศัพท์']};
 const presetHtml=k=>(PRESET[k]||[]).map(x=>`<button type="button" class="pre" data-p="${esc(x)}">${esc(x)}</button>`).join('');
-const TNAME=k=>k==='remark'?'หมายเหตุห้อง':(TASK[k]?.n.split(' (')[0]||k);
+const TNAME=k=>k==='remark'?'หมายเหตุห้อง':k==='ticket'?'แจ้งซ่อม':(TASK[k]?.n.split(' (')[0]||k);
+const TKS={open:'แจ้งเข้า',sched:'นัดแก้/กำลังแก้',fixed:'แก้แล้ว รอตรวจ',verified:'ตรวจสอบผ่าน'};const CL={mit:1,inner:1,admin:1};
+const slabel=e=>e.task==='ticket'?(TKS[e.s]||e.s):(ST[e.s]??e.s);
+const roomTk=n=>TICKETS.filter(t=>t.room===String(n)&&t.s!=='verified');
+const tkActive=t=>t.s==='open'||t.s==='sched';
+const canFix=t=>!!ME&&(CL[ME.team]||ME.team===t.team);const canVerify=()=>!!ME&&!!CL[ME.team];
+const teamName=id=>TEAMALL().find(t=>t.id===id)?.name||id;
+const ageD=ms=>Math.max(0,Math.floor((Date.now()-ms)/864e5));
+const dt=ms=>ms?new Date(ms).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'}):'';
 const TEAMALL=()=>[...TEAMS,{id:'admin',name:'ผู้ดูแลโครงการ',c:'#0a2540'}];
 const rem=n=>ROOMDATA[n]?.rem||'';
 const TASK={};TEAMS.forEach(t=>t.tasks.forEach(([k,n])=>TASK[k]={k,n,team:t.id}));
@@ -190,14 +211,14 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'});
 const hhmm=ms=>new Date(ms).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'});
-let ME=null,ROOMDATA={},LOG=[],openRoom=null,pickTeam=null,busy=false;try{ME=JSON.parse(localStorage.getItem('rv_me')||'null')}catch(e){}
+let TICKETS=[],ME=null,ROOMDATA={},LOG=[],openRoom=null,pickTeam=null,busy=false;try{ME=JSON.parse(localStorage.getItem('rv_me')||'null')}catch(e){}
 const API=window.RV_API||'';
 async function apiGet(q){const r=await fetch(API+'?'+new URLSearchParams(q));const j=await r.json();if(!j.ok)throw new Error(j.err||'error');return j}
 async function apiPost(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});const j=await r.json();if(!j.ok)throw new Error(j.err||'error');return j}
 
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
 const tget=(n,k)=>ROOMDATA[n]?.t?.[k]||{};
-function stateOf(n,team){const ks=tasksOf(n,team);if(!ks.length)return'none';
+function stateOf(n,team){if(roomTk(n).some(t=>tkActive(t)&&(!team||team==='all'||t.team===team)))return'bad';const ks=tasksOf(n,team);if(!ks.length)return'none';
   const ss=ks.map(k=>tget(n,k).s||'');if(ss.some(s=>s==='issue'))return'bad';if(ss.every(isDone))return'ok';if(ss.some(s=>s))return'part';return''}
 function teamPct(team){let d=0,tot=0;ALL.forEach(n=>tasksOf(n,team).forEach(k=>{tot++;if(isDone(tget(n,k).s))d++}));return[d,tot]}
 // selects
@@ -206,13 +227,13 @@ $('tf').innerHTML=tfOpts;$('pt').innerHTML=tfOpts;
 $('pf').innerHTML='<option value="">ทุกชั้น</option>'+FL.map(f=>`<option value="${f.call}">ชั้น ${f.call}</option>`).join('');
 $('dd').value=today();
 function renderKpis(){const c={ok:0,part:0,bad:0,'':0};ROOMS.forEach(n=>c[stateOf(n)]++);const hkd=HKS.filter(n=>stateOf(n)==='ok').length;
-  $('kpis').innerHTML=`<div class="kpi"><b>${c.ok}/${ROOMS.length}</b><span>ห้องเสร็จครบ (${Math.round(c.ok/ROOMS.length*100)}%)</span></div><div class="kpi"><b>${c.part}</b><span>ทำไปบางส่วน</span></div><div class="kpi"><b style="color:var(--pink)">${c.bad}</b><span>ห้องมีปัญหา</span></div><div class="kpi"><b>${c['']}</b><span>ยังไม่เริ่ม</span></div><div class="kpi"><b>${hkd}/${HKS.length}</b><span>โทรศัพท์แม่บ้าน (HK)</span></div>`}
+  $('kpis').innerHTML=`<div class="kpi"><b>${c.ok}/${ROOMS.length}</b><span>ห้องเสร็จครบ (${Math.round(c.ok/ROOMS.length*100)}%)</span></div><div class="kpi"><b>${c.part}</b><span>ทำไปบางส่วน</span></div><div class="kpi"><b style="color:var(--pink)">${c.bad}</b><span>ห้องมีปัญหา</span></div><div class="kpi"><b>${c['']}</b><span>ยังไม่เริ่ม</span></div><div class="kpi"><b>${hkd}/${HKS.length}</b><span>โทรศัพท์แม่บ้าน (HK)</span></div><a class="kpi kl" href="#tickets"><b style="color:var(--pink)">${TICKETS.filter(t=>t.s!=='verified').length}</b><span>แจ้งซ่อมยังไม่ปิด →</span></a>`}
 function renderGrid(){const tf=$('tf').value;let h='',sec='';
   for(const f of FL){if(f.sec!==sec){sec=f.sec;h+=`<tr class="sec"><th colspan="${COLS.length+4}">${sec}</th></tr><tr><th></th>${(sec.startsWith('EXEC')?[1,2,3,4,5,6,7,8,9]:COLS).map(i=>`<th>${String(i).padStart(2,'0')}</th>`).join('')}${sec.startsWith('EXEC')?`<th colspan="${COLS.length-9}"></th>`:''}<th>เสร็จ</th><th>HK โทรศัพท์แม่บ้าน</th></tr>`}
     let done=0,tot=0;h+=`<tr><th class="fl">${f.call}<small>ชั้นจริง ${f.real}</small></th>`;
     for(let i=0;i<COLS.length;i++){const n=f.rooms[i];if(!n){h+='<td></td>';continue}if(typeof n==='string'){h+=`<td><div class="dup" title="ชั้นบนของห้อง duplex ${n.slice(1)}">${n.slice(1)}<small>ชั้นบน</small></div></td>`;continue}tot++;const s=stateOf(n,tf);if(s==='ok')done++;
       const seg=TEAMS.map(t=>`<i class="${stateOf(n,t.id)}"></i>`).join('');
-      h+=`<td><button class="rm ${s} ${rem(n)?'hasrem':''}" data-r="${n}" title="ห้อง ${n}${rem(n)?' — '+esc(rem(n)):''}">${n}<span class="segs">${seg}</span></button></td>`}
+      const tk=roomTk(n);h+=`<td><button class="rm ${s} ${rem(n)?'hasrem':''}" data-r="${n}" title="ห้อง ${n}${rem(n)?' — '+esc(rem(n)):''}${tk.length?' — แจ้งซ่อม '+tk.length+' เรื่อง':''}">${tk.length?`<span class="tkb ${tk.some(tkActive)?'':'wait'}">${tk.length}</span>`:''}${n}<span class="segs">${seg}</span></button></td>`}
     const p=tot?Math.round(done/tot*100):0;h+=`<td class="sum">${done}/${tot}<span class="pct"><i style="width:${p}%"></i></span></td><td><button class="rm hk ${stateOf('HK'+f.hk,tf)}" data-r="HK${f.hk}" title="โทรศัพท์แม่บ้าน ชั้น ${f.call}">${f.hk}<span class="segs"><i class="${stateOf('HK'+f.hk)}"></i></span></button></td></tr>`}
   $('grid').innerHTML=h}
 function openTasks(n,team,mode){const out=[];for(const k of tasksOf(n,team)){const s=tget(n,k).s||'';if(isDone(s))continue;if(mode==='issue'&&s!=='issue')continue;if(mode==='todo'&&s)continue;out.push({k,s,n:tget(n,k).n})}return out}
@@ -228,12 +249,16 @@ function renderPending(){
   $('plist').innerHTML=rows||'<tr><td colspan="3" class="note">ไม่มีงานค้างตามตัวกรองนี้</td></tr>'}
 function resolveNames(){}
 const nm=i=>i||'—';
-function dailyGroups(){const g={};for(const e of LOG){(g[e.team]=g[e.team]||[]).push(e)}Object.values(g).forEach(a=>a.sort((x,y)=>x.at-y.at));return g}
+function dailyGroups(){const g={};for(const e of LOG){if(e.task==='ticket')continue;(g[e.team]=g[e.team]||[]).push(e)}Object.values(g).forEach(a=>a.sort((x,y)=>x.at-y.at));return g}
 function renderDaily(){const g=dailyGroups();resolveNames(LOG.map(e=>e.by));
   if(!LOG.length){$('dout').innerHTML=`<p class="note">ยังไม่มีการอัปเดตในวันที่ ${esc($('dd').value)}</p>`;return}
-  $('dout').innerHTML=TEAMALL().filter(t=>g[t.id]).map(t=>{const a=g[t.id];const rooms=new Set(a.map(e=>e.room));
+  const tl=LOG.filter(e=>e.task==='ticket').sort((x,y)=>x.at-y.at);
+  const tkh=tl.length?`<h3 style="color:var(--bad)">🛠 แจ้งซ่อม — ${tl.length} รายการ</h3>`+['open','sched','fixed','verified'].map(s=>{const a=tl.filter(e=>e.s===s);return a.length?`<div class="t" style="margin-top:6px;font-weight:700">${TKS[s]} (${a.length})</div><ul>${a.map(e=>`<li><span class="t">${hhmm(e.at)}</span> <button class="linkbtn" data-r="${esc(e.room)}">${esc(label(e.room))}</button> · ${esc(e.n)} <span class="who">— ${esc(teamName(e.team))} · ${esc(nm(e.by))}</span></li>`).join('')}</ul>`:''}).join(''):'';
+  $('dout').innerHTML=tkh+TEAMALL().filter(t=>g[t.id]).map(t=>{const a=g[t.id];const rooms=new Set(a.map(e=>e.room));
     return`<h3 style="color:${t.c}">${esc(t.name)} — ${rooms.size} ห้อง, ${a.length} รายการ</h3><ul>${a.map(e=>`<li><span class="t">${hhmm(e.at)}</span> <button class="linkbtn" data-r="${esc(e.room)}">${esc(label(e.room))}</button> · ${esc(TNAME(e.task))}${e.task==='remark'?'':` → <span class="chip ${e.s==='issue'?'bad':isDone(e.s)?'ok':''}">${esc(ST[e.s]??e.s)}</span>`}${e.n?` <span class="t">“${esc(e.n)}”</span>`:''} <span class="who">— ${esc(nm(e.by))}</span></li>`).join('')}</ul>`}).join('')}
 function dailyText(){const g=dailyGroups();let s=`สรุปงานห้องพัก Grand Ravindra วันที่ ${$('dd').value}\n`;
+  const tl=LOG.filter(e=>e.task==='ticket');if(tl.length){s+=`\n[แจ้งซ่อม]\n`;for(const st of['open','sched','fixed','verified']){const a=tl.filter(e=>e.s===st);if(a.length)s+=`- ${TKS[st]}: ${a.map(e=>label(e.room)+' ('+e.n.replace(/^T\d+: /,'')+')').join(', ')}\n`}}
+  const op=TICKETS.filter(t=>t.s!=='verified');if(op.length)s+=`แจ้งซ่อมยังไม่ปิดทั้งหมด ${op.length} เรื่อง\n`;
   for(const t of TEAMALL()){const a=g[t.id];if(!a)continue;s+=`\n[${t.name}] ${new Set(a.map(e=>e.room)).size} ห้อง\n`;
     const by={};a.forEach(e=>{const k=TNAME(e.task),kk=e.task==='remark'?k:k+' → '+(ST[e.s]??e.s);(by[kk]=by[kk]||[]).push(e.task==='remark'?label(e.room)+(e.n?` (${e.n})`:''):label(e.room)+(e.s==='issue'&&e.n?` (${e.n})`:''))});
     for(const k in by)s+=`- ${k}: ${[...new Set(by[k])].join(', ')}\n`}
@@ -244,6 +269,8 @@ function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').text
   resolveNames(Object.keys(TASK).map(k=>tget(n,k).by));
   let h=!ME?'<p class="warn">ดูได้อย่างเดียว — <button class="linkbtn" id="pickNow">เข้าสู่ระบบด้วย PIN ทีม</button> เพื่ออัปเดต</p>':'';
   h+=`<div class="rembox"><b>📝 หมายเหตุห้อง</b>${ME?`<div class="nrow"><input id="remin" value="${esc(rem(n))}" placeholder="เช่น Door Lock เปิดไม่ได้, รอช่างไฟ" aria-label="หมายเหตุห้อง"><button class="btn" id="remsave">บันทึก</button></div>`:`<div>${esc(rem(n))||'<span class="t">—</span>'}</div>`}</div>`;
+  {const tk=roomTk(n);h+=`<div class="tkbox"><b>🛠 แจ้งซ่อม${tk.length?` (${tk.length} เรื่องยังไม่ปิด)`:''}</b>`+tk.map(t=>`<div class="tkrow" data-id="${esc(t.id)}"><div><span class="chip ${tkActive(t)?'bad':''}">${esc(TKS[t.s])}</span> <b>${esc(t.id)}</b> ${esc(t.p)} <span class="t">· ${esc(teamName(t.team))}${t.task?' / '+esc(TNAME(t.task)):''} · แจ้ง ${dt(t.at)} (${ageD(t.at)} วัน)</span>${t.note?`<div class="t">↳ ${esc(t.note)}</div>`:''}</div>${ME?`<div class="nrow"><input placeholder="หมายเหตุ / วันนัด" aria-label="หมายเหตุ ${esc(t.id)}"><button class="btn" data-to="sched">นัด/อัปเดต</button>${canFix(t)&&t.s!=='fixed'?'<button class="btn" data-to="fixed">แก้แล้ว</button>':''}${canVerify()&&t.s==='fixed'?'<button class="btn pri" data-to="verified">ตรวจสอบผ่าน</button><button class="btn" data-to="open">ไม่ผ่าน</button>':''}</div>`:''}</div>`).join('')+
+    (ME?`<div class="nrow" style="margin-top:8px"><input id="tkp" placeholder="แจ้งปัญหาใหม่ เช่น สายไฟเบอร์ขาด" aria-label="ปัญหา"><select id="tkt" aria-label="งาน" style="height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);max-width:42%">${taskOpts('')}</select><button class="btn" id="tkadd">แจ้ง</button></div>`:'')+'</div>'}
   for(const t of TEAMS){const tk=tasksOf(n,t.id);if(!tk.length)continue;const ed=canEditTeam(t.id);h+=`<div class="tg"><h4 style="color:${t.c}">${esc(t.name)}${ed?'':'<em>ดูอย่างเดียว</em>'}</h4>`;
     for(const k of tk){const name=TASK[k].n;const v=tget(n,k);const cur=v.s||'';
       h+=`<div class="task" data-k="${k}"><div class="nm">${esc(name)}</div><div class="opts">${Object.keys(ST).map(o=>`<button data-s="${o}" class="${o===cur?'on':''}" ${ed?'':'disabled'}>${ST[o]}</button>`).join('')}</div>`+
@@ -253,7 +280,7 @@ function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').text
   h+='<div class="tg"><h4>ประวัติห้องนี้</h4><ul class="hist" id="hist"><li>กำลังโหลด…</li></ul></div>';
   $('dbody').innerHTML=h;loadHist(n)}
 async function loadHist(n){try{const j=await apiGet({action:'hist',room:String(n)});if(openRoom!==n)return;const a=j.log.sort((x,y)=>y.at-x.at);const el=$('hist');if(!el)return;
-  el.innerHTML=a.length?a.map(e=>`<li>${new Date(e.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})} · ${esc(TEAMALL().find(t=>t.id===e.team)?.name||e.team)} · ${esc(TNAME(e.task))}${e.task==='remark'?':':' → '+esc(ST[e.s]??e.s)}${e.n?` “${esc(e.n)}”`:''} — ${esc(nm(e.by))}</li>`).join(''):'<li>ยังไม่มีประวัติ</li>'}catch(e){const el=$('hist');if(el)el.innerHTML='<li>โหลดประวัติไม่ได้</li>'}}
+  el.innerHTML=a.length?a.map(e=>`<li>${new Date(e.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})} · ${esc(TEAMALL().find(t=>t.id===e.team)?.name||e.team)} · ${esc(TNAME(e.task))}${e.task==='remark'?':':' → '+esc(slabel(e))}${e.n?` “${esc(e.n)}”`:''} — ${esc(nm(e.by))}</li>`).join(''):'<li>ยังไม่มีประวัติ</li>'}catch(e){const el=$('hist');if(el)el.innerHTML='<li>โหลดประวัติไม่ได้</li>'}}
 async function saveRemark(n,text){if(!ME||busy||text===rem(n))return;busy=true;
   try{await apiPost({action:'remark',room:String(n),n:text,by:ME.name,team:ME.team,pin:ME.pin});ROOMDATA[n]={...(ROOMDATA[n]||{t:{}}),rem:text};toast('บันทึกหมายเหตุห้องแล้ว');rerender()}
   catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}finally{busy=false}}
@@ -265,6 +292,8 @@ async function saveTask(n,k,s,note){if(!ME||busy)return;const cur=tget(n,k);if((
   finally{busy=false}}
 $('dbody').addEventListener('click',e=>{if(e.target.id==='pickNow'){showPick();return}
   if(e.target.id==='remsave'){saveRemark(openRoom,$('remin').value.trim());return}
+  if(e.target.id==='tkadd'){const p=$('tkp').value.trim();if(!p){$('tkp').focus();return}tkNew([{room:String(openRoom),p,task:$('tkt').value||guessTask(p)}],'แจ้งจากหน้าห้อง','open','');return}
+  const tb=e.target.closest('.tkrow [data-to]');if(tb){const row=tb.closest('.tkrow');tkUpdate([row.dataset.id],tb.dataset.to,row.querySelector('input').value.trim());return}
   if(e.target.dataset.p!==undefined){const row=e.target.closest('.task');const inp=row.querySelector('input');inp.value=e.target.dataset.p;saveTask(openRoom,row.dataset.k,'issue',inp.value);return}
   const b=e.target.closest('button');if(!b||b.disabled)return;const row=b.closest('.task');if(!row)return;const k=row.dataset.k,inp=row.querySelector('input');
   if(b.dataset.s!==undefined){const s=b.dataset.s;if(s==='issue'&&!inp.value.trim()){inp.focus();inp.placeholder='ใส่รายละเอียดปัญหาก่อน แล้วกด "มีปัญหา" อีกครั้ง';toast('กรุณาใส่รายละเอียดปัญหา');return}saveTask(openRoom,k,s,inp.value.trim())}
@@ -284,7 +313,7 @@ $('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickTeam=b
 $('lf').onsubmit=async e=>{e.preventDefault();if(!pickTeam){$('lerr').textContent='กรุณาเลือกทีม';return}const me={name:$('lname').value.trim(),team:pickTeam,pin:$('lpin').value.trim()};$('lerr').textContent='กำลังตรวจสอบ…';
   try{await apiPost({action:'login',team:me.team,pin:me.pin});ME=me;try{localStorage.setItem('rv_me',JSON.stringify(me))}catch(x){}$('pickdlg').close();setMe();if(openRoom)renderRoom();toast('เข้าสู่ระบบแล้ว')}catch(x){$('lerr').textContent=x.message==='PIN ไม่ถูกต้อง'?'PIN ไม่ถูกต้อง':'เชื่อมต่อไม่ได้ ลองอีกครั้ง'}}
 let ptAuto=true;$('pt').addEventListener('change',()=>ptAuto=false);
-function setMe(){if(ptAuto){$('pt').value=ME&&ME.team!=='admin'?ME.team:'all'}setTimeout(()=>{if(view()==='pending')renderPending()});if(!ME){$('me').innerHTML='ดูอย่างเดียว <button id="chg">เข้าสู่ระบบ</button>';$('chg').onclick=showPick;return}
+function setMe(){{const tb=$('tknewbody');if(tb)delete tb.dataset.ready}if(ptAuto){$('pt').value=ME&&ME.team!=='admin'?ME.team:'all'}setTimeout(()=>{if(view()==='pending')renderPending()});if(!ME){$('me').innerHTML='ดูอย่างเดียว <button id="chg">เข้าสู่ระบบ</button>';$('chg').onclick=showPick;return}
   const t=ME.team==='admin'?'ผู้ดูแลโครงการ':TEAMS.find(x=>x.id===ME.team)?.name;$('me').innerHTML=`${esc(ME.name)} · <b>${esc(t||'')}</b> <button id="chg">เปลี่ยน</button> <button id="out">ออก</button>`;$('chg').onclick=showPick;$('out').onclick=()=>{ME=null;try{localStorage.removeItem('rv_me')}catch(e){}setMe();if(openRoom)renderRoom()}}
 let SEL=new Set(),BS='done';
 const myTasks=()=>!ME?[]:Object.keys(TASK).filter(k=>ME.team==='admin'||TASK[k].team===ME.team);
@@ -325,14 +354,61 @@ $('bsave').onclick=async()=>{const k=$('bt').value,note=$('bn').value.trim(),roo
   catch(e){if(!/unknown action/.test(e.message)){toast('บันทึกไม่สำเร็จ: '+e.message);busy=false;bulkSum();return}
     for(const n of rooms){try{const j=await apiPost({action:'update',room:n,task:k,s:BS,n:note,by:ME.name,team:ME.team,pin:ME.pin});apply(n,j.at);done++;$('bsave').textContent=`กำลังบันทึก ${done}/${rooms.length}…`}catch(x){toast(`ห้อง ${label(n)} ไม่สำเร็จ: ${x.message}`);break}}}
   busy=false;toast(`บันทึกแล้ว ${done} ห้อง · ${TASK[k].n.split(' (')[0]} → ${ST[BS]}`);rooms.slice(0,done).forEach(n=>SEL.delete(n));renderKpis();renderBulk();loadAll()};
-function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v==='pending')renderPending();if(v==='daily')renderDaily();if(v==='bulk')renderBulk();if(openRoom&&$('dlg').open&&!document.activeElement?.matches('#dbody input'))renderRoom()}
-const view=()=>({'#pending':'pending','#daily':'daily','#bulk':'bulk'}[location.hash]||'board');
-function route(){const v=view();['board','pending','daily','bulk'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));rerender();if(v==='daily'&&API)subLog()}
+const taskOpts=sel=>'<option value="">อื่นๆ (ไม่ผูกกับงาน)</option>'+TEAMS.map(t=>`<optgroup label="${esc(t.name)}">${t.tasks.map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${esc(n.split(' (')[0])}</option>`).join('')}${t.id==='mit'?`<option value="hk" ${sel==='hk'?'selected':''}>IP-Phone แม่บ้าน (HK)</option>`:''}</optgroup>`).join('');
+function guessTask(s){s=s.toLowerCase();if(/bypass|บายพาส|rcu|ไฟ\s*onu\s*ไม่/.test(s))return'pwr_onu';if(/ไม่มีสัญญาณ|สัญญาณ|splice|สไปซ์|สไปร์|แสง/.test(s))return'splice';if(/ไฟเบอร์|fiber|optic|\bfo\b|fttx/.test(s))return'fttx';if(/แลน|\blan\b/.test(s))return'lan';if(/onu|คอนฟิก|config/.test(s))return'onu';if(/patch/.test(s))return'patch';if(/โทรศัพท์|phone|โทรไม่ติด/.test(s))return'phone';return''}
+function expandRooms(txt){const out=[];for(let t of txt.toUpperCase().split(/[\s,;\/]+/)){t=t.replace(/^HK/,'');if(!t)continue;const m=t.match(/^(\d{3,4})[-–](\d{1,4})$/);
+  if(m){let a=+m[1],b=+m[2];if(b<100)b=Math.floor(a/100)*100+b;if(b>=a&&b-a<=200)for(let x=a;x<=b;x++){if(RFL[x])out.push(String(x))}}else if(RFL[t])out.push(t);else if(RFL['HK'+t])out.push('HK'+t)}return out}
+let TKPREV=[];
+function parseTk(){const common=$('tkcp').value.trim(),def=$('tkdt').value;TKPREV=[];
+  for(let line of $('tkpaste').value.split(/\n/)){line=line.replace(/@\S+/g,'').replace(/\d{1,2}:\d{2}\s*(AM|PM)?/gi,'').trim();if(!line)continue;
+    const m=line.match(/^((?:HK)?\d{3,4}(?:\s*[-–]\s*\d{1,4})?(?:\s*[,\/ ]\s*(?:HK)?\d{3,4}(?:\s*[-–]\s*\d{1,4})?)*)(.*)$/i);if(!m)continue;
+    const rooms=expandRooms(m[1]);let p=m[2].replace(/^[\s:.\-–]+/,'').replace(/\s*(ครับ|ค่ะ|คะ|นะครับ|นะคะ)\s*$/,'').trim()||common;
+    rooms.forEach(r=>TKPREV.push({room:r,p,task:guessTask(p)||def}))}
+  drawTkPrev()}
+function drawTkPrev(){const el=$('tkprev');if(!TKPREV.length){el.innerHTML='<p class="note">ยังไม่มีรายการ — วางข้อความที่ขึ้นต้นด้วยเลขห้อง แล้วกด "แยกรายการ"</p>';$('tksave').disabled=true;$('tksave').textContent='บันทึก';return}
+  el.innerHTML=`<table class="list tkprev"><thead><tr><th>ห้อง</th><th>ปัญหา</th><th>งานที่ต้องแก้</th><th></th></tr></thead><tbody>${TKPREV.map((x,i)=>`<tr data-i="${i}"><td><b>${esc(label(x.room))}</b>${(()=>{const d=roomTk(x.room).filter(t=>tkActive(t)||t.s==='fixed');return d.length?`<div class="t" style="color:var(--bad)">มีแจ้งค้าง ${d.map(t=>esc(t.id)).join(', ')}</div>`:''})()}</td><td><input data-f="p" value="${esc(x.p)}" aria-label="ปัญหา"></td><td><select data-f="task" aria-label="งาน">${taskOpts(x.task)}</select></td><td><button class="linkbtn" data-del="${i}" aria-label="ลบ">✕</button></td></tr>`).join('')}</tbody></table>`;
+  $('tksave').disabled=false;$('tksave').textContent=`บันทึก ${TKPREV.length} รายการ`}
+function renderTkNew(){const b=$('tknewbody');if(!ME){b.innerHTML='<p class="warn">ต้องเข้าสู่ระบบด้วย PIN ทีมก่อน — <button class="linkbtn" id="tklog">เข้าสู่ระบบ</button></p>';$('tklog').onclick=showPick;return}
+  if(b.dataset.ready)return;b.dataset.ready=1;
+  b.innerHTML=`<p class="note">วางข้อความจาก LINE ได้เลย บรรทัดละห้อง เช่น <b>1708 สายไฟเบอร์ขาด</b> หรือหลายห้องเรื่องเดียวกัน <b>1805,1807,1810</b></p>
+   <textarea id="tkpaste" rows="4" aria-label="ข้อความแจ้ง" style="width:100%;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px;resize:vertical"></textarea>
+   <div class="filters" style="margin-top:8px"><input id="tkcp" placeholder="ปัญหา (ใช้กับบรรทัดที่มีแต่เลขห้อง)" aria-label="ปัญหาร่วม" style="flex:2;min-width:200px"><select id="tkdt" aria-label="งานเริ่มต้น">${taskOpts('')}</select><input id="tksrc" value="กลุ่ม LINE" aria-label="แหล่งที่มา" style="flex:1;min-width:120px"><button class="btn" id="tkparse">แยกรายการ</button></div>
+   <div id="tkprev"></div>
+   <div class="filters" style="margin-top:8px;align-items:center"><select id="tks0" aria-label="สถานะเริ่มต้น"><option value="open">แจ้งเข้า</option><option value="sched">นัดแก้/กำลังแก้</option></select><input id="tkn0" placeholder="นัด/ความคืบหน้า (ถ้ามี)" aria-label="นัด" style="flex:1;min-width:180px"><button class="btn pri" id="tksave" disabled>บันทึก</button></div>`;
+  drawTkPrev();
+  $('tkparse').onclick=parseTk;
+  $('tkprev').oninput=e=>{const tr=e.target.closest('tr');if(tr)TKPREV[+tr.dataset.i][e.target.dataset.f]=e.target.value};
+  $('tkprev').onchange=$('tkprev').oninput;
+  $('tkprev').onclick=e=>{const d=e.target.dataset.del;if(d!==undefined){TKPREV.splice(+d,1);drawTkPrev()}};
+  $('tksave').onclick=async()=>{if(!TKPREV.length)return;const ok=await tkNew(TKPREV.filter(x=>x.p),$('tksrc').value.trim(),$('tks0').value,$('tkn0').value.trim());if(ok){TKPREV=[];$('tkpaste').value='';$('tkn0').value='';drawTkPrev()}}}
+let TKSEL=new Set();
+function renderTickets(){renderTkNew();
+  if(!$('tft').options.length){$('tft').innerHTML='<option value="">ทุกทีม</option>'+TEAMS.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');$('tff').innerHTML='<option value="">ทุกชั้น</option>'+FL.map(f=>`<option value="${f.call}">ชั้น ${f.call}</option>`).join('');
+    if(ME&&ME.team!=='admin')$('tft').value=ME.team}
+  const fs=$('tfs').value,ft=$('tft').value,ff=$('tff').value;
+  let a=TICKETS.filter(t=>(fs==='all'||(fs==='act'&&t.s!=='verified')||(fs==='open'&&tkActive(t))||t.s===fs)&&(!ft||t.team===ft)&&(!ff||String(RFL[t.room]?.call)===ff));
+  a.sort((x,y)=>fs==='verified'?y.okAt-x.okAt:x.at-y.at);
+  $('tklist').innerHTML=a.length?a.map(t=>`<tr><td><input type="checkbox" data-c="${esc(t.id)}" ${TKSEL.has(t.id)?'checked':''} ${ME?'':'disabled'} aria-label="เลือก ${esc(t.id)}"></td><td>${esc(t.id)}</td><td><button class="linkbtn" data-r="${esc(t.room)}">${esc(label(t.room))}</button></td><td>${esc(t.p)}</td><td>${esc(teamName(t.team))}${t.task?`<div class="t">${esc(TNAME(t.task))}</div>`:''}</td><td><span class="chip ${tkActive(t)?'bad':t.s==='verified'?'ok':''}" style="${t.s==='fixed'?'background:var(--part);color:#000':''}">${esc(TKS[t.s])}</span></td><td>${dt(t.at)}<div class="t">${t.s==='verified'?'ปิด '+dt(t.okAt):'ค้าง '+ageD(t.at)+' วัน'} · ${esc(t.src||'')}</div></td><td>${esc(t.note)}${t.fixBy?`<div class="t">แก้: ${esc(t.fixBy)} ${dt(t.fixAt)}</div>`:''}${t.okBy?`<div class="t">ตรวจ: ${esc(t.okBy)}</div>`:''}</td></tr>`).join(''):'<tr><td colspan="8" class="note">ไม่มีรายการตามตัวกรองนี้</td></tr>';
+  tkBar()}
+function tkBar(){const sel=TICKETS.filter(t=>TKSEL.has(t.id));$('tkbar').hidden=!ME||(!sel.length&&innerWidth<700);$('tksum').textContent=sel.length?`เลือก ${sel.length} รายการ: ${sel.map(t=>label(t.room)).join(', ')}`:'เลือกรายการ (ติ๊กช่องซ้าย) เพื่ออัปเดตทีเดียวหลายรายการ';
+  $('tkbar').querySelectorAll('[data-to]').forEach(b=>{const to=b.dataset.to;b.disabled=!sel.length||((to==='verified'||to==='open')&&!canVerify())||(to==='fixed'&&!sel.some(canFix))})}
+$('tklist').addEventListener('change',e=>{const id=e.target.dataset.c;if(!id)return;e.target.checked?TKSEL.add(id):TKSEL.delete(id);tkBar()});
+['tfs','tft','tff'].forEach(i=>$(i).addEventListener('change',renderTickets));
+$('tkbar').addEventListener('click',async e=>{const b=e.target.closest('[data-to]');if(!b||b.disabled)return;await tkUpdate([...TKSEL],b.dataset.to,$('tknote').value.trim());TKSEL.clear();$('tknote').value='';renderTickets()});
+async function tkNew(items,src,s,note){if(!ME||busy||!items.length)return false;busy=true;
+  try{const j=await apiPost({action:'ticket_new',items,src,s,note,by:ME.name,team:ME.team,pin:ME.pin});toast(`แจ้งซ่อมแล้ว ${j.ids.length} รายการ`);busy=false;await loadAll();if(view()==='daily')subLog();return true}
+  catch(e){toast('บันทึกไม่สำเร็จ: '+e.message);return false}finally{busy=false}}
+async function tkUpdate(ids,to,note){if(!ME||busy||!ids.length)return;if(to==='open'&&!note){toast('ใส่เหตุผลที่ไม่ผ่านในช่องหมายเหตุก่อน');return}busy=true;
+  try{const j=await apiPost({action:'ticket_update',ids,to,note,by:ME.name,team:ME.team,pin:ME.pin});toast(`${TKS[to]}: ${j.done.length} รายการ`+(j.denied.length?` · ไม่มีสิทธิ์ ${j.denied.length} รายการ`:''));busy=false;await loadAll();if(view()==='daily')subLog()}
+  catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}finally{busy=false}}
+function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v==='pending')renderPending();if(v==='daily')renderDaily();if(v==='bulk')renderBulk();if(v==='tickets')renderTickets();if(openRoom&&$('dlg').open&&!document.activeElement?.matches('#dbody input'))renderRoom()}
+const view=()=>({'#pending':'pending','#daily':'daily','#bulk':'bulk','#tickets':'tickets'}[location.hash]||'board');
+function route(){const v=view();['board','pending','daily','bulk','tickets'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));rerender();if(v==='daily'&&API)subLog()}
 addEventListener('hashchange',route);
 try{const s=localStorage.getItem('rv_tf');if(s)$('tf').value=s}catch(e){}
 async function subLog(){const d=$('dd').value;try{const j=await apiGet({action:'log',d});if(d!==$('dd').value)return;LOG=j.log}catch(e){LOG=[]}if(view()==='daily')renderDaily()}
 route();
-async function loadAll(first){try{const j=await apiGet({action:'all'});ROOMDATA=j.rooms;$('msg').innerHTML='';rerender()}catch(e){$('msg').innerHTML='<div class="warn">เชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลที่เห็นอาจยังไม่อัปเดต — กำลังลองใหม่</div>'}}
+async function loadAll(first){try{const j=await apiGet({action:'all'});ROOMDATA=j.rooms;TICKETS=j.tickets||[];$('msg').innerHTML='';rerender()}catch(e){$('msg').innerHTML='<div class="warn">เชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลที่เห็นอาจยังไม่อัปเดต — กำลังลองใหม่</div>'}}
 setMe();if(!API){$('msg').innerHTML='<div class="warn">ยังไม่ได้ใส่ลิงก์ Apps Script ในไฟล์ config.js</div>'}else{$('msg').innerHTML='<div class="note">กำลังโหลดข้อมูล…</div>';loadAll(true);subLog();setInterval(()=>{if(!document.hidden&&!busy){loadAll();if(view()==='daily')subLog()}},30000)}
 }
 </script>
