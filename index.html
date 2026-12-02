@@ -62,6 +62,7 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .list th,.list td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .list th{font-size:13px;color:var(--mut);font-weight:500}
 .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin:2px 4px 2px 0;white-space:nowrap;background:var(--todo)}
+.pres{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.pre{min-height:34px;padding:0 10px;border-radius:16px;border:1px dashed var(--bad);background:transparent;color:light-dark(#b3172f,#ff8a9b);cursor:pointer;font-size:13px}
 .bstep h3{margin:0 0 10px;font-size:17px}.bfl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.bfl b{width:64px;font-size:14px}.bfl .all{font-size:13px;min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .bp{min-width:58px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700;font-size:14px}.bp.on{background:var(--sea);color:#fff;border-color:var(--sea)}.bp.iss{box-shadow:inset 0 0 0 2px var(--bad)}.bp.dn{opacity:.45}
 .bbar{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 -4px 16px #0a254022;z-index:2}.bbar #bsum{flex:1;font-size:14px}
@@ -131,6 +132,7 @@ dialog::backdrop{background:#0a254099}
     <div class="card bstep"><h3>1 · เลือกงาน และสถานะที่จะใส่</h3>
       <div class="filters"><select id="bt" aria-label="งาน"></select></div>
       <div class="opts" id="bs"></div>
+      <div class="pres" id="bpre"></div>
       <div class="nrow"><input id="bn" placeholder="หมายเหตุ (ถ้ามี) — ใส่ให้ทุกห้องที่เลือก" aria-label="หมายเหตุ"></div>
     </div>
     <div class="card bstep"><h3>2 · พิมพ์หรือวางเลขห้อง</h3>
@@ -156,10 +158,12 @@ dialog::backdrop{background:#0a254099}
 <script>
 {
 const TEAMS=[
- {id:'dje',name:'DJE',c:'#7c5cff',tasks:[['fttx','เดินสาย FTTX มาหลังทีวี + สาย LAN จากโทรศัพท์มา ONU'],['pwr_onu','สายไฟ ONU (บายพาส RCU — ไม่เสียบบัตรก็มีไฟ)'],['pwr_tv','สายไฟทีวี (ไม่บายพาส — ดึงบัตรแล้วตัดไฟตามเวลาหน่วง)']]},
+ {id:'dje',name:'DJE',c:'#7c5cff',tasks:[['fttx','สาย FTTX มาหลังทีวี (ONU)'],['lan','สาย LAN จากโทรศัพท์มา ONU'],['pwr_onu','สายไฟ ONU (บายพาส RCU — ไม่เสียบบัตรก็มีไฟ)']]},
  {id:'inner',name:'Mercury (Inner)',c:'#0ea5b7',tasks:[['splice','Splice FTTX + เทสแสง'],['onu','ติดตั้ง ONU']]},
  {id:'mit',name:'Mercury',c:'#ff5c8a',tasks:[['phone','ติดตั้ง IP-Phone + patch cord และทดสอบโทรติด'],['patch','ต่อ patch cord โทรศัพท์ ผนัง → ONU + เก็บสาย']]},
  {id:'tv',name:'ทีมติดตั้งทีวี',c:'#f0a20f',tasks:[['tv','ติดตั้งทีวี + ต่อ HDMI/patch cord เข้า ONU']]}];
+const PRESET={fttx:['เทสแล้วมีปัญหา ต้องดึงใหม่ (Splice แล้วยังไม่ได้)','ไฟเบอร์หัก','ไฟเบอร์โดนตัด'],lan:['สายแลนโทรศัพท์มีปัญหา'],pwr_onu:['ไฟ ONU ไม่ bypass RCU'],splice:['เทสแสงไม่ผ่าน'],onu:['รอคอนฟิก','ONU ไม่ออนไลน์'],phone:['โทรไม่ติด','ไม่มีเครื่องโทรศัพท์']};
+const presetHtml=k=>(PRESET[k]||[]).map(x=>`<button type="button" class="pre" data-p="${esc(x)}">${esc(x)}</button>`).join('');
 const TASK={};TEAMS.forEach(t=>t.tasks.forEach(([k,n])=>TASK[k]={k,n,team:t.id}));
 const HKTASK=['hk','ติดตั้ง IP-Phone แม่บ้าน (HK) ประจำชั้น + ทดสอบโทรติด'];TASK.hk={k:'hk',n:HKTASK[1],team:'mit'};
 const isHK=n=>String(n).startsWith('HK');const label=n=>isHK(n)?'HK '+String(n).slice(2):String(n);
@@ -238,7 +242,7 @@ function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').text
   for(const t of TEAMS){const tk=tasksOf(n,t.id);if(!tk.length)continue;const ed=canEditTeam(t.id);h+=`<div class="tg"><h4 style="color:${t.c}">${esc(t.name)}${ed?'':'<em>ดูอย่างเดียว</em>'}</h4>`;
     for(const k of tk){const name=TASK[k].n;const v=tget(n,k);const cur=v.s||'';
       h+=`<div class="task" data-k="${k}"><div class="nm">${esc(name)}</div><div class="opts">${Object.keys(ST).map(o=>`<button data-s="${o}" class="${o===cur?'on':''}" ${ed?'':'disabled'}>${ST[o]}</button>`).join('')}</div>`+
-      `<div class="nrow"><input value="${esc(v.n||'')}" placeholder="หมายเหตุ เช่น ไฟเบอร์หัก, แลนใช้ไม่ได้" ${ed?'':'disabled'} aria-label="หมายเหตุ ${esc(name)}"><button class="btn" data-save ${ed?'':'disabled'}>บันทึก</button></div>`+
+      `<div class="nrow"><input value="${esc(v.n||'')}" placeholder="หมายเหตุ เช่น ไฟเบอร์หัก, แลนใช้ไม่ได้" ${ed?'':'disabled'} aria-label="หมายเหตุ ${esc(name)}"><button class="btn" data-save ${ed?'':'disabled'}>บันทึก</button></div>`+(ed&&PRESET[k]?`<div class="pres">${presetHtml(k)}</div>`:'')+
       (v.at?`<div class="who">ล่าสุด: ${esc(ST[cur]??cur)} โดย ${esc(nm(v.by))} · ${new Date(v.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})}</div>`:'')+'</div>'}
     h+='</div>'}
   h+='<div class="tg"><h4>ประวัติห้องนี้</h4><ul class="hist" id="hist"><li>กำลังโหลด…</li></ul></div>';
@@ -252,6 +256,7 @@ async function saveTask(n,k,s,note){if(!ME||busy)return;const cur=tget(n,k);if((
   catch(e){toast('บันทึกไม่สำเร็จ: '+(e.message||'ลองอีกครั้ง'));if(/PIN/.test(e.message)){ME=null;try{localStorage.removeItem('rv_me')}catch(x){}setMe();if(openRoom)renderRoom()}}
   finally{busy=false}}
 $('dbody').addEventListener('click',e=>{if(e.target.id==='pickNow'){showPick();return}
+  if(e.target.dataset.p!==undefined){const row=e.target.closest('.task');const inp=row.querySelector('input');inp.value=e.target.dataset.p;saveTask(openRoom,row.dataset.k,'issue',inp.value);return}
   const b=e.target.closest('button');if(!b||b.disabled)return;const row=b.closest('.task');if(!row)return;const k=row.dataset.k,inp=row.querySelector('input');
   if(b.dataset.s!==undefined){const s=b.dataset.s;if(s==='issue'&&!inp.value.trim()){inp.focus();inp.placeholder='ใส่รายละเอียดปัญหาก่อน แล้วกด "มีปัญหา" อีกครั้ง';toast('กรุณาใส่รายละเอียดปัญหา');return}saveTask(openRoom,k,s,inp.value.trim())}
   else if('save' in b.dataset)saveTask(openRoom,k,tget(openRoom,k).s||'',inp.value.trim())});
@@ -287,7 +292,7 @@ function renderBulk(){
   $('bt').innerHTML=ks.length?ks.map(k=>`<option value="${k}">${esc(TEAMS.find(t=>t.id===TASK[k].team).name)} · ${esc(TASK[k].n)}</option>`).join(''):'<option value="">— เข้าสู่ระบบเพื่อเลือกงาน —</option>';
   if(ks.includes(cur))$('bt').value=cur;
   $('bs').innerHTML=['done','issue','fixed','na',''].map(s=>`<button data-s="${s}" class="${s===BS?'on':''}">${ST[s]}</button>`).join('');
-  const k=$('bt').value;let html='';
+  const k=$('bt').value;let html='';$('bpre').innerHTML=k?presetHtml(k):'';
   if(k){const only=$('bopen').checked;
     for(const f of FL){const list=(k==='hk'?['HK'+f.hk]:f.rooms.filter(n=>typeof n==='number').map(String)).filter(n=>!only||!isDone(tget(n,k).s)||SEL.has(n));if(!list.length)continue;
       html+=`<div class="bfl"><b>ชั้น ${f.call}</b>${list.map(n=>{const s=tget(n,k).s||'';return`<button class="bp ${SEL.has(n)?'on':''} ${s==='issue'?'iss':''} ${isDone(s)?'dn':''}" data-b="${n}" title="${esc(ST[s])}${tget(n,k).n?' — '+esc(tget(n,k).n):''}">${esc(label(n))}</button>`}).join('')}${list.length>1?`<button class="all" data-f="${f.call}">เลือกทั้งชั้น</button>`:''}</div>`}
@@ -295,7 +300,7 @@ function renderBulk(){
   $('bfloors').innerHTML=html;bulkSum()}
 function bulkSum(){const a=[...SEL];$('bsum').textContent=a.length?`เลือก ${a.length} ห้อง → ${ST[BS]}: ${a.slice(0,30).map(label).join(', ')}${a.length>30?' …':''}`:'ยังไม่ได้เลือกห้อง';
   $('bsave').disabled=!a.length||!ME||!$('bt').value;$('bsave').textContent=a.length?`บันทึก ${a.length} ห้อง`:'บันทึก'}
-$('bt').onchange=()=>{SEL.clear();renderBulk()};$('bopen').onchange=renderBulk;
+$('bt').onchange=()=>{SEL.clear();renderBulk()};$('bpre').onclick=e=>{const b=e.target.closest('.pre');if(!b)return;$('bn').value=b.dataset.p;BS='issue';renderBulk()};$('bopen').onchange=renderBulk;
 $('bs').onclick=e=>{const b=e.target.closest('button');if(!b)return;BS=b.dataset.s;renderBulk()};
 $('bfloors').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.b){const n=b.dataset.b;SEL.has(n)?SEL.delete(n):SEL.add(n);b.classList.toggle('on',SEL.has(n));bulkSum();return}
