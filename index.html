@@ -128,7 +128,7 @@ dialog::backdrop{background:#0a254099}
   <div id="msg"></div>
   <section id="v-board">
     <div class="legend"><span><i style="background:var(--ok)"></i>พร้อมขาย (งานครบ ไม่มีปัญหาค้าง)</span><span><i style="background:var(--part)"></i>ยังไม่พร้อม</span><span><i style="background:var(--todo)"></i>ยังไม่เริ่ม</span><span><b class="lgb">2</b>มุมขวาบน = จำนวนปัญหา/แจ้งซ่อมค้าง (ส้ม = แก้แล้วรอตรวจ)</span><span><b class="lgb" style="background:#f0a20f;color:#000">⚡</b>ขายได้ แต่ไฟ ONU ไม่ bypass (ดึงบัตรแล้วไฟตัด ต้องรอ ONU boot)</span><span>จุดส้มมุมซ้าย = มีหมายเหตุห้อง</span><span>แถบเล็กในห้อง = DJE · Inner · Mercury</span><span>ช่องขอบประ = โทรศัพท์แม่บ้าน (HK) ของชั้น — งาน Mercury</span></div>
-    <div class="scroll"><table class="grid" id="grid"></table></div>
+    <div id="tfwarn"></div><div class="scroll"><table class="grid" id="grid"></table></div>
   </section>
   <section id="v-pending" hidden>
     <div class="teams" id="teamcards"></div>
@@ -240,7 +240,7 @@ $('pf').innerHTML='<option value="">ทุกชั้น</option>'+FL.map(f=>`<
 $('dd').value=today();
 function renderKpis(){const c={ok:0,part:0,'':0};ROOMS.forEach(n=>c[stateOf(n)]++);const pc=ROOMS.filter(n=>probs(n).block>0).length;const sc=ROOMS.filter(n=>stateOf(n)==='ok'&&probs(n).soft).length;const hkd=HKS.filter(n=>stateOf(n)==='ok').length;
   $('kpis').innerHTML=`<div class="kpi"><b>${c.ok}/${ROOMS.length}</b><span>ห้องพร้อมขาย (${Math.round(c.ok/ROOMS.length*100)}%)${sc?` · ⚡ไม่ bypass ${sc}`:''}</span></div><div class="kpi"><b>${c.part}</b><span>ยังไม่พร้อม</span></div><div class="kpi"><b style="color:var(--pink)">${pc}</b><span>ห้องมีปัญหาค้าง</span></div><div class="kpi"><b>${c['']}</b><span>ยังไม่เริ่ม</span></div><div class="kpi"><b>${hkd}/${HKS.length}</b><span>โทรศัพท์แม่บ้าน (HK)</span></div><a class="kpi kl" href="#tickets"><b style="color:var(--pink)">${TICKETS.filter(t=>t.s!=='verified').length}</b><span>แจ้งซ่อมยังไม่ปิด →</span></a>`}
-function renderGrid(){const tf=$('tf').value;let h='',sec='';
+function renderGrid(){{const v=$('tf').value;$('tfwarn').innerHTML=v==='all'?'':`<p class="warn">กำลังแสดงสีห้องเฉพาะงานของทีม <b>${esc(TEAMS.find(t=>t.id===v)?.name||v)}</b> — ห้องสีเขียวคือทีมนี้ทำเสร็จแล้ว ไม่ใช่พร้อมขาย <button class="linkbtn" id="tfall">ดูทุกทีม</button></p>`;const b=$('tfall');if(b)b.onclick=()=>{$('tf').value='all';renderGrid()}}const tf=$('tf').value;let h='',sec='';
   for(const f of FL){if(f.sec!==sec){sec=f.sec;h+=`<tr class="sec"><th colspan="${COLS.length+4}">${sec}</th></tr><tr><th></th>${(sec.startsWith('EXEC')?[1,2,3,4,5,6,7,8,9]:COLS).map(i=>`<th>${String(i).padStart(2,'0')}</th>`).join('')}${sec.startsWith('EXEC')?`<th colspan="${COLS.length-9}"></th>`:''}<th>เสร็จ</th><th>HK โทรศัพท์แม่บ้าน</th></tr>`}
     let done=0,tot=0;h+=`<tr><th class="fl">${f.call}<small>ชั้นจริง ${f.real}</small></th>`;
     for(let i=0;i<COLS.length;i++){const n=f.rooms[i];if(!n){h+='<td></td>';continue}if(typeof n==='string'){h+=`<td><div class="dup" title="ชั้นบนของห้อง duplex ${n.slice(1)}">${n.slice(1)}<small>ชั้นบน</small></div></td>`;continue}tot++;const s=stateOf(n,tf);if(s==='ok')done++;
@@ -315,7 +315,7 @@ $('dx').onclick=()=>$('dlg').close();$("dlg").addEventListener("close",()=>{open
 document.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b&&!b.closest('#dbody'))openDlg(b.dataset.r)});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){openDlg($('q').value.trim());}});
 $('q').addEventListener('input',()=>{const v=$('q').value.trim();if(v.length>=3&&(RFL[v]||RFL['HK'+v.toUpperCase().replace(/^HK\s*/,'')]))openDlg(v.replace(/^hk\s*/i,''))});
-['tf'].forEach(i=>$(i).onchange=()=>{try{localStorage.setItem('rv_tf',$('tf').value)}catch(e){}renderGrid()});
+$('tf').onchange=()=>renderGrid();
 ['pt','ps','pf'].forEach(i=>$(i).onchange=renderPending);
 $('dd').onchange=subLog;
 $('dcopy').onclick=async()=>{try{await navigator.clipboard.writeText(dailyText());toast('คัดลอกแล้ว วางใน LINE ได้เลย')}catch(e){toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้')}};
@@ -417,7 +417,7 @@ function rerender(){renderKpis();const v=view();if(v==='board')renderGrid();if(v
 const view=()=>({'#pending':'pending','#daily':'daily','#bulk':'bulk','#tickets':'tickets'}[location.hash]||'board');
 function route(){const v=view();['board','pending','daily','bulk','tickets'].forEach(x=>$('v-'+x).hidden=x!==v);document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));rerender();if(v==='daily'&&API)subLog()}
 addEventListener('hashchange',route);
-try{const s=localStorage.getItem('rv_tf');if(s)$('tf').value=s}catch(e){}
+try{localStorage.removeItem('rv_tf')}catch(e){}
 async function subLog(){const d=$('dd').value;try{const j=await apiGet({action:'log',d});if(d!==$('dd').value)return;LOG=j.log}catch(e){LOG=[]}if(view()==='daily')renderDaily()}
 route();
 async function loadAll(first){try{const j=await apiGet({action:'all'});ROOMDATA=j.rooms;TICKETS=j.tickets||[];$('msg').innerHTML='';rerender()}catch(e){$('msg').innerHTML='<div class="warn">เชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลที่เห็นอาจยังไม่อัปเดต — กำลังลองใหม่</div>'}}
