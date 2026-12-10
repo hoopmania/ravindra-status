@@ -282,7 +282,7 @@ function dailyText(){const g=dailyGroups();let s=`สรุปงานห้อ
   const bad=[];ALL.forEach(n=>{if(probs(n).n)bad.push(label(n))});if(bad.length)s+=`\nห้องที่ยังมีปัญหา: ${bad.join(', ')}\n`;return s}
 function canEditTeam(tid){return !!ME&&(ME.team==='admin'||ME.team===tid)}
 function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').textContent=label(n);$('dfl').textContent=`ชั้น ${f.call} (ชั้นจริง ${f.real}) · HK ${f.hk}`;
-  const s=stateOf(n),pb=probs(n);$('dst').textContent=(s==='ok'?'พร้อมขาย':s==='part'?'ยังไม่พร้อม':'ยังไม่เริ่ม')+(pb.block?` · ปัญหาค้าง ${pb.n} เรื่อง`:pb.soft?' · ⚡ ไฟ ONU ไม่ bypass (ไฟตัดเมื่อดึงบัตร)':'');
+  const s=stateOf(n),pb=probs(n);$('dst').textContent=(s==='ok'?'พร้อมขาย':s==='part'?'ยังไม่พร้อม':'ยังไม่เริ่ม')+(()=>{const it=roomItems(n);return it.length?' · '+itemsText(it):''})();
   resolveNames(Object.keys(TASK).map(k=>tget(n,k).by));
   let h=!ME?'<p class="warn">ดูได้อย่างเดียว — <button class="linkbtn" id="pickNow">เข้าสู่ระบบด้วย PIN ทีม</button> เพื่ออัปเดต</p>':'';
   h+=roomSummary(n);
@@ -300,14 +300,16 @@ function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').text
 async function loadHist(n){try{const j=await apiGet({action:'hist',room:String(n)});if(openRoom!==n)return;const a=j.log.sort((x,y)=>y.at-x.at);const el=$('hist');if(!el)return;
   el.innerHTML=a.length?a.map(e=>`<li>${new Date(e.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})} · ${esc(TEAMALL().find(t=>t.id===e.team)?.name||e.team)} · ${esc(TNAME(e.task))}${e.task==='remark'?':':' → '+esc(slabel(e))}${e.n?` “${esc(e.n)}”`:''} — ${esc(nm(e.by))}</li>`).join(''):'<li>ยังไม่มีประวัติ</li>'}catch(e){const el=$('hist');if(el)el.innerHTML='<li>โหลดประวัติไม่ได้</li>'}}
 // สรุปสิ่งที่ค้างในห้อง (แสดงบนสุดของหน้าห้อง)
-function roomSummary(n){const tk=roomTk(n),tkTasks=new Set(tk.map(t=>t.task)),items=[];
+function roomItems(n){const tk=roomTk(n),tkTasks=new Set(tk.map(t=>t.task)),items=[];
   tk.forEach(t=>items.push({c:tkActive(t)?'bad':'wait',k:t.task,t:`<b>แจ้งซ่อม ${esc(t.id)}</b> · ${esc(t.p)}`,s:`${esc(TKS[t.s])} · ${esc(teamName(t.team))} · แจ้ง ${dt(t.at)} (${ageD(t.at)} วัน)${t.note?' · '+esc(t.note):''}`}));
   for(const k of tasksOf(n)){const v=tget(n,k),s=v.s||'';if(isDone(s)||tkTasks.has(k))continue;const tm=teamName(TASK[k].team);
     if(s==='issue')items.push({c:SOFT[k]?'soft':'bad',k,t:`${SOFT[k]?'⚡':'⚠'} <b>${esc(TNAME(k))}</b>${v.n?' — '+esc(v.n):''}`,s:`${SOFT[k]?'ขายได้ แต่ควรแก้':'มีปัญหา'} · ${esc(tm)}`});
     else items.push({c:'todo',k,t:`<b>${esc(TNAME(k))}</b>${v.n?' — '+esc(v.n):''}`,s:`ยังไม่ทำ · ${esc(tm)}`})}
-  const ord={bad:0,wait:1,soft:2,todo:3};items.sort((a,b)=>ord[a.c]-ord[b.c]);
+  const ord={bad:0,wait:1,soft:2,todo:3};items.sort((a,b)=>ord[a.c]-ord[b.c]);return items}
+function itemsText(items){const c=x=>items.filter(i=>i.c===x).length,parts=[];if(c('bad'))parts.push(`มีปัญหา ${c('bad')}`);if(c('wait'))parts.push(`รอตรวจ ${c('wait')}`);if(c('soft'))parts.push(`⚡ ${c('soft')}`);if(c('todo'))parts.push(`ยังไม่ทำ ${c('todo')}`);return`ค้าง ${items.length} รายการ`+(parts.length?` (${parts.join(' · ')})`:'')}
+function roomSummary(n){const items=roomItems(n);
   if(!items.length)return`<div class="sumbox ok"><b>✅ ห้องนี้ไม่มีงานค้าง${rem(n)?'':''}</b></div>`;
-  return`<div class="sumbox"><b>📋 ค้างอยู่ ${items.length} รายการ</b>${items.map(x=>`<button type="button" class="sumi ${x.c}" data-go="${esc(x.k||'')}"><span>${x.t}</span><span class="t">${x.s}</span></button>`).join('')}<div class="t" style="margin-top:4px">แตะรายการเพื่อไปที่จุดอัปเดตด้านล่าง</div></div>`}
+  return`<div class="sumbox"><b>📋 ${itemsText(items)}</b>${items.map(x=>`<button type="button" class="sumi ${x.c}" data-go="${esc(x.k||'')}"><span>${x.t}</span><span class="t">${x.s}</span></button>`).join('')}<div class="t" style="margin-top:4px">แตะรายการเพื่อไปที่จุดอัปเดตด้านล่าง</div></div>`}
 async function saveRemark(n,text){if(!ME||busy||text===rem(n))return;busy=true;
   try{await apiPost({action:'remark',room:String(n),n:text,by:ME.name,team:ME.team,pin:ME.pin});ROOMDATA[n]={...(ROOMDATA[n]||{t:{}}),rem:text};toast('บันทึกหมายเหตุห้องแล้ว');rerender()}
   catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}finally{busy=false}}
