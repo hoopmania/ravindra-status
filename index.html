@@ -66,6 +66,11 @@ table.list{width:100%;border-collapse:collapse;font-size:15px}
 .rm{position:relative}.rm.hasrem::after{content:'';position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:#f0a20f;box-shadow:0 0 0 1.5px var(--card)}
 [hidden]{display:none!important}#dbody:focus{outline:none}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.sumbox{background:var(--card);border:2px solid var(--bad);border-radius:12px;padding:10px 12px;margin:4px 0 10px;font-size:14px}.sumbox.ok{border-color:var(--ok);color:var(--ok)}
+.sumi{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;background:var(--bg);border:0;border-left:4px solid var(--todo);border-radius:8px;padding:7px 10px;margin-top:6px;cursor:pointer;font-size:14px;line-height:1.4}
+.sumi.bad{border-left-color:var(--bad)}.sumi.wait{border-left-color:var(--part)}.sumi.soft{border-left-color:#f0a20f}.sumi.todo{border-left-color:#8796a8}
+.flash{animation:fl 1.5s}@keyframes fl{0%,60%{background:light-dark(#fff1b8,#4a3a0a)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}}
 .tkbox{background:light-dark(#fff0f2,#2c1218);border:1px solid light-dark(#f5b3bf,#5c2330);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:14px}.tkrow{border-top:1px solid light-dark(#f5cdd4,#4a2029);padding:8px 0}.tkrow:first-of-type{border-top:0}.tkbox .nrow{margin-top:6px;flex-wrap:wrap}.tkbox .nrow .btn{min-height:40px}
 .lgb{display:inline-block;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;text-align:center;margin-right:5px;vertical-align:1px}
 .tkb{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;padding:0 4px;box-shadow:0 0 0 2px var(--bg)}.tkb.wait{background:var(--part)}.tkb.soft{background:#f0a20f;color:#000;font-size:10px}.rm.hasrem::after{right:auto;left:3px}
@@ -280,6 +285,7 @@ function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').text
   const s=stateOf(n),pb=probs(n);$('dst').textContent=(s==='ok'?'พร้อมขาย':s==='part'?'ยังไม่พร้อม':'ยังไม่เริ่ม')+(pb.block?` · ปัญหาค้าง ${pb.n} เรื่อง`:pb.soft?' · ⚡ ไฟ ONU ไม่ bypass (ไฟตัดเมื่อดึงบัตร)':'');
   resolveNames(Object.keys(TASK).map(k=>tget(n,k).by));
   let h=!ME?'<p class="warn">ดูได้อย่างเดียว — <button class="linkbtn" id="pickNow">เข้าสู่ระบบด้วย PIN ทีม</button> เพื่ออัปเดต</p>':'';
+  h+=roomSummary(n);
   h+=`<div class="rembox"><b>📝 หมายเหตุห้อง</b>${CAN()?`<div class="nrow"><input id="remin" value="${esc(rem(n))}" placeholder="เช่น Door Lock เปิดไม่ได้, รอช่างไฟ" aria-label="หมายเหตุห้อง"><button class="btn" id="remsave">บันทึก</button></div>`:`<div>${esc(rem(n))||'<span class="t">—</span>'}</div>`}</div>`;
   {const tk=roomTk(n);h+=`<div class="tkbox"><b>🛠 แจ้งซ่อม${tk.length?` (${tk.length} เรื่องยังไม่ปิด)`:''}</b>`+tk.map(t=>`<div class="tkrow" data-id="${esc(t.id)}"><div><span class="chip ${tkActive(t)?'bad':''}">${esc(TKS[t.s])}</span> <b>${esc(t.id)}</b> ${esc(t.p)} <span class="t">· ${esc(teamName(t.team))}${t.task?' / '+esc(TNAME(t.task)):''} · แจ้ง ${dt(t.at)} (${ageD(t.at)} วัน)</span>${t.note?`<div class="t">↳ ${esc(t.note)}</div>`:''}</div>${ME&&(CAN()||(canVerify()&&t.s==='fixed'))?`<div class="nrow"><input placeholder="${RO()?'เหตุผลถ้าไม่ผ่าน':'หมายเหตุ / วันนัด'}" aria-label="หมายเหตุ ${esc(t.id)}">${CAN()?'<button class="btn" data-to="sched">นัด/อัปเดต</button>':''}${canFix(t)&&t.s!=='fixed'?'<button class="btn" data-to="fixed">แก้แล้ว</button>':''}${canVerify()&&t.s==='fixed'?'<button class="btn pri" data-to="verified">ตรวจสอบผ่าน</button><button class="btn" data-to="open">ไม่ผ่าน</button>':''}</div>`:''}</div>`).join('')+
     (ME?`<div class="nrow" style="margin-top:8px"><input id="tkp" placeholder="แจ้งปัญหาใหม่ เช่น สายไฟเบอร์ขาด" aria-label="ปัญหา"><select id="tkt" aria-label="งาน" style="height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);max-width:42%">${taskOpts('')}</select><button class="btn" id="tkadd">แจ้ง</button></div>`:'')+'</div>'}
@@ -293,6 +299,15 @@ function renderRoom(){const n=openRoom;if(!n)return;const f=RFL[n];$('dno').text
   $('dbody').innerHTML=h;loadHist(n)}
 async function loadHist(n){try{const j=await apiGet({action:'hist',room:String(n)});if(openRoom!==n)return;const a=j.log.sort((x,y)=>y.at-x.at);const el=$('hist');if(!el)return;
   el.innerHTML=a.length?a.map(e=>`<li>${new Date(e.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})} · ${esc(TEAMALL().find(t=>t.id===e.team)?.name||e.team)} · ${esc(TNAME(e.task))}${e.task==='remark'?':':' → '+esc(slabel(e))}${e.n?` “${esc(e.n)}”`:''} — ${esc(nm(e.by))}</li>`).join(''):'<li>ยังไม่มีประวัติ</li>'}catch(e){const el=$('hist');if(el)el.innerHTML='<li>โหลดประวัติไม่ได้</li>'}}
+// สรุปสิ่งที่ค้างในห้อง (แสดงบนสุดของหน้าห้อง)
+function roomSummary(n){const tk=roomTk(n),tkTasks=new Set(tk.map(t=>t.task)),items=[];
+  tk.forEach(t=>items.push({c:tkActive(t)?'bad':'wait',k:t.task,t:`<b>แจ้งซ่อม ${esc(t.id)}</b> · ${esc(t.p)}`,s:`${esc(TKS[t.s])} · ${esc(teamName(t.team))} · แจ้ง ${dt(t.at)} (${ageD(t.at)} วัน)${t.note?' · '+esc(t.note):''}`}));
+  for(const k of tasksOf(n)){const v=tget(n,k),s=v.s||'';if(isDone(s)||tkTasks.has(k))continue;const tm=teamName(TASK[k].team);
+    if(s==='issue')items.push({c:SOFT[k]?'soft':'bad',k,t:`${SOFT[k]?'⚡':'⚠'} <b>${esc(TNAME(k))}</b>${v.n?' — '+esc(v.n):''}`,s:`${SOFT[k]?'ขายได้ แต่ควรแก้':'มีปัญหา'} · ${esc(tm)}`});
+    else items.push({c:'todo',k,t:`<b>${esc(TNAME(k))}</b>${v.n?' — '+esc(v.n):''}`,s:`ยังไม่ทำ · ${esc(tm)}`})}
+  const ord={bad:0,wait:1,soft:2,todo:3};items.sort((a,b)=>ord[a.c]-ord[b.c]);
+  if(!items.length)return`<div class="sumbox ok"><b>✅ ห้องนี้ไม่มีงานค้าง${rem(n)?'':''}</b></div>`;
+  return`<div class="sumbox"><b>📋 ค้างอยู่ ${items.length} รายการ</b>${items.map(x=>`<button type="button" class="sumi ${x.c}" data-go="${esc(x.k||'')}"><span>${x.t}</span><span class="t">${x.s}</span></button>`).join('')}<div class="t" style="margin-top:4px">แตะรายการเพื่อไปที่จุดอัปเดตด้านล่าง</div></div>`}
 async function saveRemark(n,text){if(!ME||busy||text===rem(n))return;busy=true;
   try{await apiPost({action:'remark',room:String(n),n:text,by:ME.name,team:ME.team,pin:ME.pin});ROOMDATA[n]={...(ROOMDATA[n]||{t:{}}),rem:text};toast('บันทึกหมายเหตุห้องแล้ว');rerender()}
   catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}finally{busy=false}}
@@ -303,6 +318,7 @@ async function saveTask(n,k,s,note){if(!ME||busy)return;const cur=tget(n,k);if((
   catch(e){toast('บันทึกไม่สำเร็จ: '+(e.message||'ลองอีกครั้ง'));if(/PIN/.test(e.message)){ME=null;try{localStorage.removeItem('rv_me')}catch(x){}setMe();if(openRoom)renderRoom()}}
   finally{busy=false}}
 $('dbody').addEventListener('click',e=>{if(e.target.id==='pickNow'){showPick();return}
+  {const g=e.target.closest('.sumi');if(g){const el=g.dataset.go&&$('dbody').querySelector(`.task[data-k="${g.dataset.go}"]`)||(g.classList.contains('bad')||g.classList.contains('wait')?$('dbody').querySelector('.tkbox'):null);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500)}return}}
   if(e.target.id==='remsave'){saveRemark(openRoom,$('remin').value.trim());return}
   if(e.target.id==='tkadd'){const p=$('tkp').value.trim();if(!p){$('tkp').focus();return}tkNew([{room:String(openRoom),p,task:$('tkt').value||guessTask(p)}],'แจ้งจากหน้าห้อง','open','');return}
   const tb=e.target.closest('.tkrow [data-to]');if(tb){const row=tb.closest('.tkrow');tkUpdate([row.dataset.id],tb.dataset.to,row.querySelector('input').value.trim());return}
